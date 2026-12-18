@@ -246,6 +246,11 @@
     var bestTotal = cp ? Math.max(0, Number(cp.bestTotal) || 0) : 0;
     var exercisePassed = attempts > 0 && bestAccuracy >= PASS_THRESHOLD;
     var isCompleted = theoryRead && exercisePassed;
+    var theoryPart = theoryRead ? 50 : 0;
+    var exercisePart = exercisePassed
+      ? 50
+      : (attempts > 0 ? Math.min(45, Math.round((bestAccuracy / PASS_THRESHOLD) * 45)) : 0);
+    var percent = Math.max(0, Math.min(100, theoryPart + exercisePart));
 
     return {
       theoryRead: theoryRead,
@@ -254,7 +259,8 @@
       bestCorrect: bestCorrect,
       bestTotal: bestTotal,
       exercisePassed: exercisePassed,
-      isCompleted: isCompleted
+      isCompleted: isCompleted,
+      percent: percent
     };
   }
 
@@ -348,7 +354,8 @@
       if (st.isCompleted) completedCount += 1;
     }
 
-    var pct = totalChapters > 0 ? Math.round((completedCount / totalChapters) * 100) : 0;
+    var completedPct = totalChapters > 0 ? Math.round((completedCount / totalChapters) * 100) : 0;
+    var readPct = totalChapters > 0 ? Math.round((readCount / totalChapters) * 100) : 0;
 
     var bar = el('div', 'view-header-bar');
 
@@ -359,16 +366,31 @@
     badges.appendChild(el('span', 'badge badge-primary', 'Hoàn thành ' + completedCount + '/' + totalChapters + ' chương'));
     badges.appendChild(el('span', 'badge badge-neutral', 'Đã đọc lý thuyết ' + readCount + '/' + totalChapters));
 
-    var progWrap = el('div', 'theory-header-progress');
-    var track = el('div', 'progress-track');
+    var progWrap = el('div', 'theory-header-progress stack-sm');
+    var progLabelRow = el('div', 'subject-progress-label');
+    progLabelRow.appendChild(el('span', '', 'Tiến độ lộ trình'));
+    progLabelRow.appendChild(
+      el('span', '', completedCount + '/' + totalChapters + ' chương (' + completedPct + '%)')
+    );
+
+    var hasSecondary = readPct > completedPct;
+    var track = el('div', hasSecondary ? 'progress-track is-dual' : 'progress-track');
     track.setAttribute('role', 'progressbar');
     track.setAttribute('aria-valuemin', '0');
     track.setAttribute('aria-valuemax', '100');
-    track.setAttribute('aria-valuenow', String(pct));
+    track.setAttribute('aria-valuenow', String(completedPct));
     track.setAttribute('aria-label', 'Tiến độ hoàn thành các chương');
-    var fill = el('div', pct === 100 ? 'progress-fill is-success' : 'progress-fill');
-    fill.style.width = pct + '%';
+
+    if (hasSecondary) {
+      var readFill = el('div', 'progress-fill-secondary');
+      readFill.style.width = readPct + '%';
+      track.appendChild(readFill);
+    }
+
+    var fill = el('div', completedPct > 0 ? 'progress-fill is-success' : 'progress-fill');
+    fill.style.width = completedPct + '%';
     track.appendChild(fill);
+    progWrap.appendChild(progLabelRow);
     progWrap.appendChild(track);
 
     left.appendChild(title);
@@ -460,6 +482,12 @@
         body.appendChild(
           el('span', 'theory-chapter-meta', chapter.questions.length + ' câu · ' + statusLabel)
         );
+
+        var chapTrack = el('span', 'theory-chapter-progress');
+        var chapFill = el('span', 'theory-chapter-progress-fill' + (st.isCompleted ? ' is-success' : ''));
+        chapFill.style.width = st.percent + '%';
+        chapTrack.appendChild(chapFill);
+        body.appendChild(chapTrack);
 
         itemBtn.appendChild(badge);
         itemBtn.appendChild(body);

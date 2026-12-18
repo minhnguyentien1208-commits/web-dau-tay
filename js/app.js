@@ -8,6 +8,7 @@
     theory: 'view-theory',
     study: 'view-study',
     exam: 'view-exam',
+    admin: 'view-admin',
   };
 
   let navToken = 0;
@@ -299,6 +300,10 @@
     const head = (slashIdx === -1 ? pathPart : pathPart.slice(0, slashIdx)).toLowerCase();
     const tail = slashIdx === -1 ? '' : pathPart.slice(slashIdx + 1).trim();
 
+    if (head === 'admin') {
+      return { viewName: 'admin', subjectCode: null, topic: null, step: null };
+    }
+
     if (head === 'theory' || head === 'study' || head === 'exam') {
       let decoded = tail;
       try {
@@ -313,6 +318,9 @@
   }
 
   function buildHash(viewName, subjectCode, options) {
+    if (viewName === 'admin') {
+      return '#admin';
+    }
     if ((viewName === 'theory' || viewName === 'study' || viewName === 'exam') && subjectCode) {
       let base = `#${viewName}/${encodeURIComponent(subjectCode)}`;
       const params = new URLSearchParams();
@@ -378,7 +386,9 @@
     }
 
     if (subtitleEl) {
-      if (viewName === 'theory') {
+      if (viewName === 'admin') {
+        subtitleEl.textContent = 'Trang Quản trị (Admin)';
+      } else if (viewName === 'theory') {
         subtitleEl.textContent = subjectName
           ? `Lý thuyết & Bài tập — ${subjectName}`
           : 'Học lý thuyết theo chương';
@@ -470,7 +480,7 @@
     cleanupActiveView();
 
     const normalizedView =
-      viewName === 'theory' || viewName === 'study' || viewName === 'exam'
+      viewName === 'admin' || viewName === 'theory' || viewName === 'study' || viewName === 'exam'
         ? viewName
         : 'home';
 
@@ -479,6 +489,30 @@
 
     const targetContainer = getEl(VIEW_IDS[normalizedView]);
     if (!targetContainer) return;
+
+    if (normalizedView === 'admin') {
+      const AdminView = QuizApp.AdminView;
+      if (!AdminView || typeof AdminView.render !== 'function') {
+        renderErrorState(
+          targetContainer,
+          'Mô-đun Trang Quản trị chưa sẵn sàng.'
+        );
+        return;
+      }
+      activeView = AdminView;
+      targetContainer.textContent = '';
+      try {
+        await AdminView.render(targetContainer);
+      } catch (err) {
+        if (token !== navToken) return;
+        renderErrorState(
+          targetContainer,
+          err && err.message ? err.message : 'Không thể tải trang Quản trị.',
+          () => routeTo('admin', null)
+        );
+      }
+      return;
+    }
 
     if (normalizedView === 'home') {
       const HomeView = QuizApp.HomeView;
@@ -590,7 +624,7 @@
 
   function navigate(viewName, subjectCode, options) {
     const normalizedView =
-      viewName === 'theory' || viewName === 'study' || viewName === 'exam'
+      viewName === 'admin' || viewName === 'theory' || viewName === 'study' || viewName === 'exam'
         ? viewName
         : 'home';
     const targetHash = buildHash(normalizedView, subjectCode, options);
@@ -631,6 +665,11 @@
     const backBtn = getEl('btn-back-home');
     if (backBtn) {
       backBtn.addEventListener('click', () => navigate('home'));
+    }
+
+    const adminNavBtn = getEl('btn-admin-nav');
+    if (adminNavBtn) {
+      adminNavBtn.addEventListener('click', () => navigate('admin'));
     }
 
     window.addEventListener('hashchange', handleHashChange);

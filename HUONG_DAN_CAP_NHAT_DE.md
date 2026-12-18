@@ -9,9 +9,8 @@ Hệ thống đã được cấu hình sẵn quy trình đồng bộ tự độn
 - `TTHCM/` — Thư mục chứa toàn bộ tài liệu gốc và ngân hàng câu hỏi môn **Tư tưởng Hồ Chí Minh** (`.docx`, `.pdf`, `.ppt`, `.txt`, `.json`).
   - Có sẵn tệp mẫu `TTHCM/cau_hoi_bo_sung.txt` để bạn tự gõ thêm câu hỏi hoặc sửa/ghi đè câu hỏi cũ.
 - `data/` — Dữ liệu đầu ra mà trang web đọc trực tiếp:
-  - `data/subjects.json`: danh mục môn học và tổng số câu.
-  - `data/tthcm_seed.json`: 50 câu hỏi gốc có giải thích chi tiết (được giữ ổn định ID `TTHCM-001` → `TTHCM-050`).
-  - `data/tthcm.json`: tệp tổng hợp toàn bộ câu hỏi + tài liệu học theo 6 chương (được sinh tự động mỗi khi cập nhật).
+  - `data/subjects.json`: danh mục môn học, số chương và tổng số câu.
+  - `data/tthcm.json`: tệp tổng hợp toàn bộ câu hỏi + lý thuyết 6 chương môn TTHCM (được sinh tự động mỗi khi cập nhật).
 - `scripts/` — Bộ công cụ đồng bộ:
   - `scripts/sources_config.json`: cấu hình môn học, danh sách 6 chương và từ khóa phân loại chương.
   - `scripts/sync_data.py`: chương trình đọc, lọc trùng, phân loại chương và xuất JSON.
@@ -78,24 +77,37 @@ Giải thích: Ngày 5/6/1911, từ bến cảng Nhà Rồng, Người lên tàu
 }
 ```
 
-### Cách C — Sửa 50 câu gốc ban đầu
-50 câu gốc nằm ở `data/tthcm_seed.json`. Bạn có thể sửa trực tiếp nội dung/giải thích trong tệp đó rồi chạy `cap_nhat_bo_de.bat`.
+## 4. Cách thêm hoặc sửa Lý thuyết & Slide bài giảng cho từng chương
+
+- Hệ thống hỗ trợ **tất cả các môn học** không giới hạn số chương (`Chương 1..99`, `Bài 1..N`, số La Mã `I..XX`).
+- Các slide `.ppt` và `.pptx` đặt trong thư mục môn học sẽ được đọc tự động (hoặc khai báo rõ trong `"pptFiles"` / `"slideFiles"` của từng chương ở `scripts/sources_config.json`; nếu đặt tên có số chương như `Chuong_1.pptx`, hệ thống tự ghép vào chương tương ứng).
+- Các tệp PDF tóm tắt, đề cương, giáo trình cần khai báo tên trong `"studyFileHints"` của `scripts/sources_config.json` để bộ lọc không nhận nhầm là tệp trắc nghiệm.
+- **Cách soạn lý thuyết chuẩn (khuyên dùng cho môn mới):** Đặt tệp `ly_thuyet.md` (hoặc `ly_thuyet.json`) vào thư mục môn học (ví dụ `PLDC/ly_thuyet.md`). Khi chạy `cap_nhat_bo_de.bat`, web sẽ tự nạp lý thuyết cho tính năng **Học lý thuyết & Bài tập theo chương** mà không bị ghi đè khi bạn thêm câu hỏi mới:
+
+```markdown
+# Chương 1: Khái luận chung
+> Tóm tắt ngắn gọn nội dung trọng tâm của chương 1.
+
+## Ghi nhớ trọng tâm
+- Ý ghi nhớ thứ nhất.
+- Ý ghi nhớ thứ hai.
+
+## 1. Khái niệm cơ bản
+Đoạn giới thiệu ngắn (tùy chọn).
+- Luận điểm chi tiết 1.
+- Luận điểm chi tiết 2.
+> Ghi chú / mẹo nhớ thi nhanh.
+```
 
 ---
 
-## 4. Cách thêm hoặc sửa Tài liệu học / Slide bài giảng
+## 5. Cách thêm một môn học mới hoàn toàn (dùng đủ mọi tính năng như TTHCM)
 
-- Các slide `.ppt` trong `TTHCM/` được khai báo ở trường `"pptFiles"` của từng chương trong `scripts/sources_config.json`.
-- Các tệp PDF tóm tắt, đề cương, giáo trình được khai báo trong `"studyFileHints"` của `scripts/sources_config.json` (để bộ lọc không nhận nhầm là tệp trắc nghiệm).
-- Khi bạn thêm tệp tài liệu học mới (ví dụ `tom_tat_moi.pdf`) vào `TTHCM/`, hãy thêm tên tệp đó vào `"studyFileHints"` trong `scripts/sources_config.json` rồi chạy `cap_nhat_bo_de.bat`.
+Mọi môn học mới thêm qua quy trình đồng bộ đều tự động có đầy đủ các tính năng trên web: **Học lý thuyết & Bài tập theo chương**, **Luyện câu hỏi**, **Ôn thi tính giờ**, **Thanh tiến độ theo dõi học tập** và **AI tự động tạo giải thích**.
 
----
-
-## 5. Cách thêm một môn học mới hoàn toàn
-
-1. Tạo thư mục mới cho môn học (ví dụ `PLDC/`) và chép các tệp `.docx` / `.pdf` / `.txt` / `.ppt` vào đó.
-2. Mở `scripts/sources_config.json`, sao chép khối cấu hình của `TTHCM` trong mảng `"subjects"` và đổi lại `"code"`, `"name"`, `"description"`, `"dataFile"` (ví dụ `data/pldc.json`), `"sourceDir"` (ví dụ `PLDC`), và danh sách `"chapters"`.
-3. Chạy `cap_nhat_bo_de.bat`. Script sẽ tự tạo tệp JSON dữ liệu và tự động cập nhật `data/subjects.json` để môn học mới xuất hiện ngay trên Trang chủ.
+1. Tạo thư mục mới cho môn học (ví dụ `PLDC/`) và chép các tệp `.docx` / `.pdf` / `.txt` / `.json` câu hỏi, slide `.ppt` / `.pptx`, cùng tệp lý thuyết `ly_thuyet.md` (nếu có) vào đó.
+2. Mở `scripts/sources_config.json`, thêm một mục vào mảng `"subjects"` với `"code"`, `"name"`, `"description"`, `"dataFile"` (ví dụ `data/pldc.json`), `"sourceDir"` (ví dụ `PLDC`), và danh sách `"chapters"` (nếu bỏ trống `"chapters"`, hệ thống cũng tự suy ra danh sách chương theo trường `topic` của câu hỏi).
+3. Chạy `cap_nhat_bo_de.bat`. Script sẽ tự tạo tệp JSON dữ liệu, sinh giải thích AI còn thiếu (nếu đã cấu hình `.env`) và tự động cập nhật `data/subjects.json` để môn học mới xuất hiện ngay trên Trang chủ.
 
 ---
 

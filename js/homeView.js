@@ -181,16 +181,246 @@
     container.appendChild(banner);
   }
 
-  function createSubjectCard(subject) {
+  function computeSubjectMetrics(subject) {
     var progress = getSafeProgress(subject.code);
     var totalQuestions = getSyncedTotalQuestions(subject);
-    var studiedCount = Array.isArray(progress.studiedIds) ? progress.studiedIds.length : 0;
-    var wrongCount = Array.isArray(progress.wrongQuestions) ? progress.wrongQuestions.length : 0;
-    var flaggedCount = Array.isArray(progress.flaggedQuestions) ? progress.flaggedQuestions.length : 0;
+    var studiedIds = Array.isArray(progress.studiedIds) ? progress.studiedIds : [];
+    var wrongList = Array.isArray(progress.wrongQuestions) ? progress.wrongQuestions : [];
+    var flaggedList = Array.isArray(progress.flaggedQuestions) ? progress.flaggedQuestions : [];
     var history = Array.isArray(progress.history) ? progress.history : [];
 
-    var rawPct = totalQuestions > 0 ? Math.round((studiedCount / totalQuestions) * 100) : 0;
-    var percentage = Math.max(0, Math.min(100, rawPct));
+    var studiedCount = studiedIds.length;
+    var wrongCount = wrongList.length;
+    var flaggedCount = flaggedList.length;
+
+    var DataLoader = QuizApp.DataLoader;
+    var cached = DataLoader && typeof DataLoader.getCachedSubjectData === 'function'
+      ? DataLoader.getCachedSubjectData(subject.code)
+      : null;
+
+    if (cached && Array.isArray(cached.questions)) {
+      var validIdSet = new Set();
+      for (var qIdx = 0; qIdx < cached.questions.length; qIdx += 1) {
+        validIdSet.add(cached.questions[qIdx].id);
+      }
+      studiedCount = studiedIds.filter(function (id) { return validIdSet.has(id); }).length;
+      wrongCount = wrongList.filter(function (id) { return validIdSet.has(id); }).length;
+      flaggedCount = flaggedList.filter(function (id) { return validIdSet.has(id); }).length;
+    } else {
+      studiedCount = totalQuestions > 0 ? Math.min(studiedCount, totalQuestions) : 0;
+      wrongCount = totalQuestions > 0 ? Math.min(wrongCount, totalQuestions) : 0;
+      flaggedCount = totalQuestions > 0 ? Math.min(flaggedCount, totalQuestions) : 0;
+    }
+
+    var questionPct = totalQuestions > 0
+      ? Math.max(0, Math.min(100, Math.round((studiedCount / totalQuestions) * 100)))
+      : 0;
+
+    var chapterCount = Number(subject.chapterCount);
+    if (!Number.isFinite(chapterCount) || chapterCount < 0) {
+      chapterCount = 0;
+    } else {
+      chapterCount = Math.floor(chapterCount);
+    }
+
+    var chapMap = progress.chapterProgress && typeof progress.chapterProgress === 'object'
+      ? progress.chapterProgress
+      : {};
+    var chapKeys = Object.keys(chapMap);
+    var readChapters = 0;
+    var completedChapters = 0;
+    for (var c = 0; c < chapKeys.length; c += 1) {
+      var cp = chapMap[chapKeys[c]];
+      if (cp && cp.theoryRead) {
+        readChapters += 1;
+        if (cp.exerciseAttempts > 0 && cp.bestAccuracy >= 70) {
+          completedChapters += 1;
+        }
+      }
+    }
+    if (chapterCount > 0) {
+      readChapters = Math.min(readChapters, chapterCount);
+      completedChapters = Math.min(completedChapters, chapterCount);
+    }
+
+    var chapterCompletedPct = chapterCount > 0
+      ? Math.max(0, Math.min(100, Math.round((completedChapters / chapterCount) * 100)))
+      : 0;
+    var chapterReadPct = chapterCount > 0
+      ? Math.max(0, Math.min(100, Math.round((readChapters / chapterCount) * 100)))
+      : 0;
+
+    return {
+      progress: progress,
+      totalQuestions: totalQuestions,
+      studiedCount: studiedCount,
+      wrongCount: wrongCount,
+      flaggedCount: flaggedCount,
+      history: history,
+      questionPct: questionPct,
+      chapterCount: chapterCount,
+      readChapters: readChapters,
+      completedChapters: completedChapters,
+      chapterCompletedPct: chapterCompletedPct,
+      chapterReadPct: chapterReadPct
+    };
+  }
+
+  function createProgressRow(labelLeft, labelRight, primaryPct, secondaryPct, ariaLabel, forceSuccess) {
+    var block = document.createElement('div');
+    block.className = 'subject-progress-block';
+
+    var labelRow = document.createElement('div');
+    labelRow.className = 'subject-progress-label';
+
+    var leftSpan = document.createElement('span');
+    leftSpan.textContent = labelLeft;
+
+    var rightSpan = document.createElement('span');
+    rightSpan.textContent = labelRight;
+
+    labelRow.appendChild(leftSpan);
+    labelRow.appendChild(rightSpan);
+
+    var hasSecondary = typeof secondaryPct === 'number' && secondaryPct > primaryPct;
+    var track = document.createElement('div');
+    track.className = hasSecondary ? 'progress-track is-dual' : 'progress-track';
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-valuemin', '0');
+    track.setAttribute('aria-valuemax', '100');
+    track.setAttribute('aria-valuenow', String(primaryPct));
+    track.setAttribute('aria-label', ariaLabel);
+
+    if (hasSecondary) {
+      var secondaryFill = document.createElement('div');
+      secondaryFill.className = 'progress-fill-secondary';
+      secondaryFill.style.width = Math.max(0, Math.min(100, secondaryPct)) + '%';
+      track.appendChild(secondaryFill);
+    }
+
+    var primaryFill = document.createElement('div');
+    var useSuccess = forceSuccess || primaryPct === 100;
+    primaryFill.className = useSuccess ? 'progress-fill is-success' : 'progress-fill';
+    primaryFill.style.width = Math.max(0, Math.min(100, primaryPct)) + '%';
+    track.appendChild(primaryFill);
+
+    block.appendChild(labelRow);
+    block.appendChild(track);
+    return block;
+  }
+
+  function createOverallProgressCard(subjects) {
+    var sumQuestions = 0;
+    var sumStudied = 0;
+    var sumChaps = 0;
+    var sumReadChaps = 0;
+    var sumCompletedChaps = 0;
+    var sumExams = 0;
+
+    for (var i = 0; i < subjects.length; i += 1) {
+      var m = computeSubjectMetrics(subjects[i]);
+      sumQuestions += m.totalQuestions;
+      sumStudied += m.studiedCount;
+      sumChaps += m.chapterCount;
+      sumReadChaps += m.readChapters;
+      sumCompletedChaps += m.completedChapters;
+      sumExams += m.history.length;
+    }
+
+    var overallQPct = sumQuestions > 0 ? Math.min(100, Math.round((sumStudied / sumQuestions) * 100)) : 0;
+    var overallChapPct = sumChaps > 0 ? Math.min(100, Math.round((sumCompletedChaps / sumChaps) * 100)) : 0;
+    var overallReadPct = sumChaps > 0 ? Math.min(100, Math.round((sumReadChaps / sumChaps) * 100)) : 0;
+
+    var overallPct = sumChaps > 0
+      ? Math.round((overallChapPct + overallQPct) / 2)
+      : overallQPct;
+
+    var card = document.createElement('section');
+    card.className = 'card home-progress-overview stack-md';
+
+    var header = document.createElement('div');
+    header.className = 'card-header';
+    header.style.marginBottom = '0';
+
+    var title = document.createElement('h2');
+    title.className = 'card-title';
+    title.textContent = 'Tiến độ học tập tổng thể';
+
+    var pctBadge = document.createElement('span');
+    pctBadge.className = overallPct === 100 ? 'badge badge-success' : 'badge badge-primary';
+    pctBadge.textContent = 'Tổng quan: ' + overallPct + '%';
+
+    header.appendChild(title);
+    header.appendChild(pctBadge);
+    card.appendChild(header);
+
+    var barsGrid = document.createElement('div');
+    barsGrid.className = 'home-overview-bars';
+
+    if (sumChaps > 0) {
+      var chapRight = sumCompletedChaps + '/' + sumChaps + ' chương xong (' + overallChapPct + '%)';
+      barsGrid.appendChild(
+        createProgressRow(
+          'Hoàn thành lộ trình chương',
+          chapRight,
+          overallChapPct,
+          overallReadPct,
+          'Tiến độ hoàn thành lộ trình chương toàn hệ thống',
+          overallChapPct > 0
+        )
+      );
+    }
+
+    barsGrid.appendChild(
+      createProgressRow(
+        'Tổng câu hỏi đã ôn',
+        sumStudied + '/' + sumQuestions + ' câu (' + overallQPct + '%)',
+        overallQPct,
+        null,
+        'Tổng số câu hỏi đã ôn tập trên toàn bộ các môn',
+        false
+      )
+    );
+
+    card.appendChild(barsGrid);
+
+    var statsRow = document.createElement('div');
+    statsRow.className = 'subject-metrics';
+
+    var subjPill = document.createElement('span');
+    subjPill.className = 'subject-metric-pill';
+    subjPill.textContent = 'Môn học: ' + subjects.length;
+    statsRow.appendChild(subjPill);
+
+    if (sumChaps > 0) {
+      var readPill = document.createElement('span');
+      readPill.className = 'subject-metric-pill';
+      readPill.textContent = 'Lý thuyết đã đọc: ' + sumReadChaps + '/' + sumChaps + ' chương';
+      statsRow.appendChild(readPill);
+
+      var compPill = document.createElement('span');
+      compPill.className = 'subject-metric-pill';
+      compPill.textContent = 'Chương hoàn thành: ' + sumCompletedChaps + '/' + sumChaps;
+      statsRow.appendChild(compPill);
+    }
+
+    var examPill = document.createElement('span');
+    examPill.className = 'subject-metric-pill';
+    examPill.textContent = 'Lượt thi thử: ' + sumExams;
+    statsRow.appendChild(examPill);
+
+    card.appendChild(statsRow);
+    return card;
+  }
+
+  function createSubjectCard(subject) {
+    var metrics = computeSubjectMetrics(subject);
+    var totalQuestions = metrics.totalQuestions;
+    var studiedCount = metrics.studiedCount;
+    var wrongCount = metrics.wrongCount;
+    var flaggedCount = metrics.flaggedCount;
+    var history = metrics.history;
+    var percentage = metrics.questionPct;
 
     var card = document.createElement('article');
     card.className = 'subject-card';
@@ -235,48 +465,43 @@
     headerBlock.appendChild(title);
     headerBlock.appendChild(desc);
 
-    // Middle section: progress bar + metric pills
+    // Middle section: dual progress bars + metric pills
     var statsBlock = document.createElement('div');
     statsBlock.className = 'stack-sm';
 
-    var progressBlock = document.createElement('div');
-    progressBlock.className = 'subject-progress-block';
+    var progressStack = document.createElement('div');
+    progressStack.className = 'subject-progress-stack';
 
-    var progressLabelRow = document.createElement('div');
-    progressLabelRow.className = 'subject-progress-label';
+    if (metrics.chapterCount > 0) {
+      var chapRightLabel = metrics.completedChapters === 0 && metrics.readChapters > 0
+        ? 'Đọc lý thuyết ' + metrics.readChapters + '/' + metrics.chapterCount + ' chương'
+        : metrics.completedChapters + '/' + metrics.chapterCount + ' chương (' + metrics.chapterCompletedPct + '%)';
 
-    var progressText = document.createElement('span');
-    progressText.textContent = 'Tiến độ học tập';
+      progressStack.appendChild(
+        createProgressRow(
+          'Lộ trình chương',
+          chapRightLabel,
+          metrics.chapterCompletedPct,
+          metrics.chapterReadPct,
+          'Tiến độ học lý thuyết và bài tập theo chương môn ' + subject.name,
+          metrics.chapterCompletedPct > 0
+        )
+      );
+    }
 
-    var progressPct = document.createElement('span');
-    progressPct.textContent = percentage + '% (' + studiedCount + '/' + totalQuestions + ')';
-
-    progressLabelRow.appendChild(progressText);
-    progressLabelRow.appendChild(progressPct);
-
-    var progressTrack = document.createElement('div');
-    progressTrack.className = 'progress-track';
-    progressTrack.setAttribute('role', 'progressbar');
-    progressTrack.setAttribute('aria-valuemin', '0');
-    progressTrack.setAttribute('aria-valuemax', '100');
-    progressTrack.setAttribute('aria-valuenow', String(percentage));
-    progressTrack.setAttribute('aria-label', 'Tiến độ học tập môn ' + subject.name);
-
-    var progressFill = document.createElement('div');
-    progressFill.className = percentage === 100 ? 'progress-fill is-success' : 'progress-fill';
-    progressFill.style.width = percentage + '%';
-
-    progressTrack.appendChild(progressFill);
-    progressBlock.appendChild(progressLabelRow);
-    progressBlock.appendChild(progressTrack);
+    progressStack.appendChild(
+      createProgressRow(
+        'Câu hỏi đã ôn',
+        studiedCount + '/' + totalQuestions + ' (' + percentage + '%)',
+        percentage,
+        null,
+        'Tiến độ ôn tập câu hỏi môn ' + subject.name,
+        false
+      )
+    );
 
     var metricsRow = document.createElement('div');
     metricsRow.className = 'subject-metrics';
-
-    var studiedPill = document.createElement('span');
-    studiedPill.className = 'subject-metric-pill';
-    studiedPill.textContent = 'Đã học ' + studiedCount + '/' + totalQuestions;
-    metricsRow.appendChild(studiedPill);
 
     var wrongPill = document.createElement('span');
     wrongPill.className = 'subject-metric-pill';
@@ -287,32 +512,6 @@
     flaggedPill.className = 'subject-metric-pill';
     flaggedPill.textContent = 'Đánh dấu: ' + flaggedCount;
     metricsRow.appendChild(flaggedPill);
-
-    if (subject.chapterCount > 0) {
-      var chapMap = progress.chapterProgress && typeof progress.chapterProgress === 'object'
-        ? progress.chapterProgress
-        : {};
-      var chapKeys = Object.keys(chapMap);
-      var readChapters = 0;
-      var completedChapters = 0;
-      for (var c = 0; c < chapKeys.length; c += 1) {
-        var cp = chapMap[chapKeys[c]];
-        if (cp && cp.theoryRead) {
-          readChapters += 1;
-          if (cp.exerciseAttempts > 0 && cp.bestAccuracy >= 70) {
-            completedChapters += 1;
-          }
-        }
-      }
-      var chapPill = document.createElement('span');
-      chapPill.className = 'subject-metric-pill';
-      if (completedChapters === 0 && readChapters > 0) {
-        chapPill.textContent = 'Lý thuyết: ' + readChapters + '/' + subject.chapterCount + ' chương';
-      } else {
-        chapPill.textContent = 'Chương: ' + completedChapters + '/' + subject.chapterCount + ' xong';
-      }
-      metricsRow.appendChild(chapPill);
-    }
 
     if (history.length > 0) {
       var latestEntry = history[0];
@@ -334,7 +533,7 @@
       }
     }
 
-    statsBlock.appendChild(progressBlock);
+    statsBlock.appendChild(progressStack);
     statsBlock.appendChild(metricsRow);
 
     // Bottom section: action buttons
@@ -529,6 +728,9 @@
     });
 
     container.appendChild(hero);
+    if (currentSubjects.length > 0) {
+      container.appendChild(createOverallProgressCard(currentSubjects));
+    }
     container.appendChild(toolbar);
     container.appendChild(contentHost);
 

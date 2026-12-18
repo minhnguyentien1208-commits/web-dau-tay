@@ -1,0 +1,8 @@
+{
+  "username": "timi",
+  "salt": "5169c2f95959d84101f792dfcf4023ba",
+  "iterations": 120000,
+  "passwordHash": "a1b7b187f5d9d6d3b74bed28a9c015ee194ec527917dda102b49292aff8f0dbd",
+  "algorithm": "PBKDF2-SHA256",
+  "updatedAt": "2026-12-18T15:19:46.484842Z"
+}

@@ -73,7 +73,37 @@ QUESTION_PREFIX_RE = re.compile(
     re.IGNORECASE,
 )
 
-CHAPTER_NUM_RE = re.compile(r"chương\s*([1-6]|i{1,3}v?|vi?)\b", re.IGNORECASE)
+CHAPTER_NUM_RE = re.compile(
+    r"(?:chương|chuong|bài|bai|phần|phan|chủ\s*đề|chu\s*de|chapter)\s*(\d{1,2}|[ivx]+)\b",
+    re.IGNORECASE,
+)
+
+
+def roman_to_int(token: str) -> Optional[int]:
+    s = (token or "").strip().upper()
+    if not s or not re.fullmatch(r"[IVX]+", s):
+        return None
+    vals = {"I": 1, "V": 5, "X": 10}
+    total = 0
+    prev = 0
+    for ch in reversed(s):
+        v = vals[ch]
+        if v < prev:
+            total -= v
+        else:
+            total += v
+        prev = v
+    return total if 1 <= total <= 50 else None
+
+
+def parse_chapter_number(token: str) -> Optional[int]:
+    t = (token or "").strip()
+    if not t:
+        return None
+    if t.isdigit():
+        num = int(t)
+        return num if 1 <= num <= 99 else None
+    return roman_to_int(t)
 
 
 def clean_whitespace(text: str) -> str:
@@ -135,16 +165,16 @@ def resolve_chapter_from_label(raw_label: str, chapters: List[Dict[str, Any]]) -
         if ch["topic"].lower() == low:
             return ch["topic"]
     m = CHAPTER_NUM_RE.search(low)
-    num_map = {"1": 1, "i": 1, "2": 2, "ii": 2, "3": 3, "iii": 3, "4": 4, "iv": 4, "5": 5, "v": 5, "6": 6, "vi": 6}
     if m:
-        num = num_map.get(m.group(1).lower())
-        for ch in chapters:
-            if ch["number"] == num:
-                return ch["topic"]
+        num = parse_chapter_number(m.group(1))
+        if num is not None:
+            for ch in chapters:
+                if ch.get("number") == num:
+                    return ch["topic"]
     if low.isdigit():
         num = int(low)
         for ch in chapters:
-            if ch["number"] == num:
+            if ch.get("number") == num:
                 return ch["topic"]
     return None
 
@@ -156,7 +186,8 @@ def classify_chapter(question_text: str, options: Dict[str, str], chapters: List
             return resolved
 
     if not chapters:
-        return "Kiến thức chung"
+        cleaned_explicit = clean_whitespace(explicit) if explicit else ""
+        return cleaned_explicit or "Kiến thức chung"
 
     q_low = clean_whitespace(question_text).lower()
     all_opts = " ".join(options.get(k, "") for k in OPTION_KEYS).lower()
@@ -458,7 +489,7 @@ def parse_docx_questions(file_path: Path, chapters: List[Dict[str, Any]]) -> Tup
         txt = p["text"]
         if not txt or is_noise_line(txt):
             continue
-        if re.match(r"^Chương\s*\d+", txt, re.IGNORECASE):
+        if re.match(r"^(?:Chương|Bài|Phần|Chapter)\s*(?:\d{1,2}|[IVX]+)\b", txt, re.IGNORECASE):
             active_chapter = txt
             continue
         m_ans = ans_re.match(txt)
@@ -656,7 +687,7 @@ def parse_pdf_questions(file_path: Path, chapters: List[Dict[str, Any]]) -> Tupl
     q_start_re = re.compile(r"^(?:Câu(?:\s+hỏi)?\s*\d+\s*[:.)\-]|(\d+)\s*\.)\s*(.*)$", re.IGNORECASE)
     opt_re = re.compile(r"^([A-Ea-e])\s*[.)]\s*(.+)$")
     ans_re = re.compile(r"^(?:Đáp\s*án|Dap\s*an)\s*[:\-]\s*([A-Da-d])\b", re.IGNORECASE)
-    chap_re = re.compile(r"^Chương\s*[1-6I]+\b.*$", re.IGNORECASE)
+    chap_re = re.compile(r"^(?:Chương|Bài|Phần|Chapter)\s*(?:\d{1,2}|[IVX]+)\b.*$", re.IGNORECASE)
 
     results: List[Dict[str, Any]] = []
     cur: Optional[Dict[str, Any]] = None
@@ -802,8 +833,44 @@ def extract_ppt_texts(ppt_path: Path) -> List[str]:
     return cleaned
 
 
+def extract_pptx_texts(pptx_path: Path) -> List[str]:
+    ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+    slides_out: List[str] = []
+    seen = set()
+    try:
+        with zipfile.ZipFile(pptx_path, "r") as zf:
+            slide_entries: List[Tuple[int, str]] = []
+            for name in zf.namelist():
+                m = re.match(r"^ppt/slides/slide(\d+)\.xml$", name, re.IGNORECASE)
+                if m:
+                    slide_entries.append((int(m.group(1)), name))
+            slide_entries.sort(key=lambda item: item[0])
+            for _, entry_name in slide_entries:
+                xml_bytes = zf.read(entry_name)
+                root = ET.fromstring(xml_bytes)
+                lines: List[str] = []
+                for p in root.findall(".//a:p", ns):
+                    txt = "".join(t.text or "" for t in p.findall(".//a:t", ns)).strip()
+                    norm = clean_whitespace(txt)
+                    if len(norm) >= 4:
+                        lines.append(norm)
+                block = "\n".join(lines).strip()
+                if block and block.lower() not in seen:
+                    seen.add(block.lower())
+                    slides_out.append(block)
+    except Exception:
+        return []
+    return slides_out
+
+
+def extract_slide_texts(slide_path: Path) -> List[str]:
+    if slide_path.suffix.lower() == ".pptx":
+        return extract_pptx_texts(slide_path)
+    return extract_ppt_texts(slide_path)
+
+
 PPT_NOISE_RE = re.compile(
-    r"(?:9slide\.vn|slideshare|logo|click to add|click to edit master|second level|third level|fourth level|fifth level|thank you|cảm ơn.*theo dõi|chương trình|kết cấu môn|chủ tịch hồ chí minh|\(1890\s*[-–]\s*1969\)|^chương\s*[1-6ivx]+\s*[:.]?$)",
+    r"(?:9slide\.vn|slideshare|logo|click to add|click to edit master|second level|third level|fourth level|fifth level|thank you|cảm ơn.*theo dõi|chương trình|kết cấu môn|chủ tịch hồ chí minh|\(1890\s*[-–]\s*1969\)|^chương\s*(?:\d{1,2}|[ivx]+)\s*[:.]?$)",
     re.IGNORECASE,
 )
 
@@ -865,7 +932,7 @@ def extract_study_pdf_snippets(pdf_path: Path, chapters: List[Dict[str, Any]]) -
             if not ln or len(ln) < 12 or is_noise_line(ln):
                 continue
             # Detect chapter transitions
-            if re.match(r"^(?:CHƯƠNG|Chương)\s*([1-6IVX]+)\b", ln) or re.match(r"^[IVX]+\s*[,.]\s*[A-ZÀ-Ỹ]", ln):
+            if re.match(r"^(?:CHƯƠNG|Chương|Bài|Phần|Chapter)\s*(?:\d{1,2}|[IVX]+)\b", ln) or re.match(r"^[IVX]+\s*[,.]\s*[A-ZÀ-Ỹ]", ln):
                 matched = resolve_chapter_from_label(ln, chapters)
                 if matched:
                     active_topic = matched
@@ -879,6 +946,197 @@ def extract_study_pdf_snippets(pdf_path: Path, chapters: List[Dict[str, Any]]) -
     return per_chapter
 
 
+THEORY_STEM_NAMES = {"ly_thuyet", "ly-thuyet", "theory", "tom_tat_ly_thuyet", "tom-tat-ly-thuyet"}
+
+
+def is_theory_file(file_path: Path, subj_cfg: Dict[str, Any]) -> bool:
+    configured = subj_cfg.get("theoryFile")
+    if isinstance(configured, str) and configured.strip():
+        cfg_name = Path(configured.strip()).name.lower()
+        if file_path.name.lower() == cfg_name:
+            return True
+    if file_path.suffix.lower() in (".json", ".md", ".txt") and file_path.stem.lower() in THEORY_STEM_NAMES:
+        return True
+    return False
+
+
+def _detect_slide_chapter_number(filename: str) -> Optional[int]:
+    stem = Path(filename).stem
+    m = CHAPTER_NUM_RE.search(stem)
+    if m:
+        return parse_chapter_number(m.group(1))
+    m2 = re.search(
+        r"(?:^|[\s_\-])(?:chương|chuong|ch|c|bài|bai|b|phần|phan|part|p|chapter)[\s_\-]*(\d{1,2})\b",
+        stem,
+        re.IGNORECASE,
+    )
+    if m2:
+        return parse_chapter_number(m2.group(1))
+    return None
+
+
+def _normalize_material_item(raw: Dict[str, Any], idx: int, chapters: List[Dict[str, Any]], curated_default: bool = True) -> Optional[Dict[str, Any]]:
+    raw_topic = clean_whitespace(str(raw.get("topic", "")))
+    raw_title = clean_whitespace(str(raw.get("title", "")))
+    resolved = resolve_chapter_from_label(raw_topic or raw_title, chapters) if chapters else None
+    topic = resolved or raw_topic or raw_title
+    if not topic:
+        return None
+    title = raw_title or topic
+    chap_num_val = raw.get("chapterNumber")
+    if isinstance(chap_num_val, int) and chap_num_val > 0:
+        chap_num = chap_num_val
+    else:
+        matched_ch = next((c for c in chapters if c["topic"] == topic), None)
+        chap_num = matched_ch["number"] if matched_ch and matched_ch.get("number") else (idx + 1)
+
+    sections: List[Dict[str, Any]] = []
+    for sec in raw.get("sections", []) if isinstance(raw.get("sections"), list) else []:
+        if not isinstance(sec, dict):
+            continue
+        heading = clean_whitespace(str(sec.get("heading", "")))
+        intro = clean_whitespace(str(sec.get("intro", "")))
+        points = [
+            clean_whitespace(str(pt))
+            for pt in (sec.get("points") if isinstance(sec.get("points"), list) else [])
+            if clean_whitespace(str(pt))
+        ]
+        note = clean_whitespace(str(sec.get("note", "")))
+        if heading or intro or points or note:
+            sec_out: Dict[str, Any] = {"heading": heading, "points": points}
+            if intro:
+                sec_out["intro"] = intro
+            if note:
+                sec_out["note"] = note
+            sections.append(sec_out)
+
+    key_points = [
+        clean_whitespace(str(kp))
+        for kp in (raw.get("keyPoints") if isinstance(raw.get("keyPoints"), list) else [])
+        if clean_whitespace(str(kp))
+    ]
+    refs = []
+    for rf in raw.get("referenceFiles", []) if isinstance(raw.get("referenceFiles"), list) else []:
+        if isinstance(rf, dict) and rf.get("name") and rf.get("path"):
+            refs.append({
+                "name": str(rf["name"]).strip(),
+                "path": str(rf["path"]).strip(),
+                "type": str(rf.get("type", "")).strip(),
+            })
+
+    return {
+        "chapterNumber": chap_num,
+        "topic": topic,
+        "title": title,
+        "summary": clean_whitespace(str(raw.get("summary", ""))),
+        "curated": bool(raw.get("curated", curated_default)),
+        "keyPoints": key_points,
+        "sections": sections,
+        "referenceFiles": refs,
+    }
+
+
+def load_custom_theory_file(file_path: Path, chapters: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    if not file_path.exists():
+        return []
+    ext = file_path.suffix.lower()
+    if ext == ".json":
+        try:
+            raw = json.loads(file_path.read_text(encoding="utf-8"))
+        except Exception:
+            return []
+        items = raw.get("studyMaterials", []) if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+        out: List[Dict[str, Any]] = []
+        for idx, item in enumerate(items):
+            if isinstance(item, dict):
+                norm = _normalize_material_item(item, idx, chapters, curated_default=True)
+                if norm:
+                    out.append(norm)
+        return out
+
+    if ext in (".md", ".txt"):
+        lines = file_path.read_text(encoding="utf-8").splitlines()
+        chapters_out: List[Dict[str, Any]] = []
+        cur_chap: Optional[Dict[str, Any]] = None
+        cur_sec: Optional[Dict[str, Any]] = None
+        in_keypoints = False
+
+        def flush_sec() -> None:
+            nonlocal cur_sec
+            if cur_chap is not None and cur_sec is not None:
+                if cur_sec["heading"] or cur_sec["intro"] or cur_sec["points"] or cur_sec["note"]:
+                    cur_chap["sections"].append(cur_sec)
+            cur_sec = None
+
+        def flush_chap() -> None:
+            nonlocal cur_chap
+            flush_sec()
+            if cur_chap is not None:
+                norm = _normalize_material_item(cur_chap, len(chapters_out), chapters, curated_default=True)
+                if norm:
+                    chapters_out.append(norm)
+            cur_chap = None
+
+        for raw_ln in lines:
+            line = raw_ln.strip()
+            if not line:
+                continue
+            if line.startswith("# ") and not line.startswith("## "):
+                flush_chap()
+                heading_txt = line[2:].strip()
+                resolved = resolve_chapter_from_label(heading_txt, chapters) if chapters else None
+                cur_chap = {
+                    "topic": resolved or heading_txt,
+                    "title": heading_txt,
+                    "summary": "",
+                    "keyPoints": [],
+                    "sections": [],
+                }
+                in_keypoints = False
+                continue
+            if cur_chap is None:
+                continue
+            if line.startswith("## "):
+                flush_sec()
+                sec_title = line[3:].strip()
+                low_title = sec_title.lower()
+                if any(k in low_title for k in ("ghi nhớ", "trọng tâm", "key point", "tóm tắt ý chính")):
+                    in_keypoints = True
+                else:
+                    in_keypoints = False
+                    cur_sec = {"heading": sec_title, "intro": "", "points": [], "note": ""}
+                continue
+            if line.startswith("> "):
+                quote_txt = line[2:].strip()
+                if cur_sec is not None:
+                    cur_sec["note"] = (cur_sec["note"] + " " + quote_txt).strip()
+                elif not in_keypoints:
+                    cur_chap["summary"] = (cur_chap["summary"] + " " + quote_txt).strip()
+                continue
+            bullet_m = re.match(r"^[-*+]\s+(.+)$", line)
+            if bullet_m:
+                pt = bullet_m.group(1).strip()
+                if in_keypoints:
+                    cur_chap["keyPoints"].append(pt)
+                elif cur_sec is not None:
+                    cur_sec["points"].append(pt)
+                else:
+                    cur_sec = {"heading": "Nội dung trọng tâm", "intro": "", "points": [pt], "note": ""}
+                continue
+            if cur_sec is not None:
+                if not cur_sec["points"]:
+                    cur_sec["intro"] = (cur_sec["intro"] + " " + line).strip()
+                else:
+                    cur_sec["points"][-1] += " " + line
+            elif not in_keypoints and not cur_chap["summary"]:
+                cur_chap["summary"] = line
+
+        flush_chap()
+        return chapters_out
+
+    return []
+
+
 def build_study_materials(subj_cfg: Dict[str, Any], source_dir: Path, all_files: List[Path]) -> Tuple[List[Dict[str, Any]], List[str]]:
     chapters = subj_cfg.get("chapters", [])
     if not chapters:
@@ -890,12 +1148,19 @@ def build_study_materials(subj_cfg: Dict[str, Any], source_dir: Path, all_files:
     # Extract concise summary snippets from text-based study PDFs
     pdf_snippets_by_chap: Dict[str, List[str]] = defaultdict(list)
     general_refs: List[Dict[str, str]] = []
+    explicit_slides: set = set()
+    for ch in chapters:
+        for s_name in ch.get("pptFiles", []) + ch.get("slideFiles", []):
+            explicit_slides.add(s_name.lower())
 
+    auto_slides_by_chap: Dict[int, List[Path]] = defaultdict(list)
     for f in sorted(all_files, key=lambda p: p.name.lower()):
         rel = os.path.relpath(f, ROOT_DIR).replace("\\", "/")
         ext = f.suffix.lower()
-        if f.name in study_hints or ext == ".ppt":
-            pass
+        if ext in (".ppt", ".pptx") and f.name.lower() not in explicit_slides:
+            chap_num = _detect_slide_chapter_number(f.name)
+            if chap_num is not None:
+                auto_slides_by_chap[chap_num].append(f)
         if ext == ".pdf" and f.name in study_hints:
             label_type = "Giáo trình / Tóm tắt"
             if "giáo trình" in f.name.lower():
@@ -919,16 +1184,31 @@ def build_study_materials(subj_cfg: Dict[str, Any], source_dir: Path, all_files:
     for ch in chapters:
         sections: List[Dict[str, Any]] = []
         refs: List[Dict[str, str]] = []
+        seen_slide_names = set()
 
-        for ppt_name in ch.get("pptFiles", []):
-            ppt_path = source_dir / ppt_name
-            if ppt_path.exists():
-                rel = os.path.relpath(ppt_path, ROOT_DIR).replace("\\", "/")
-                refs.append({"name": ppt_name, "path": encode_web_path(rel), "type": "Slide bài giảng (.ppt)"})
-                ppt_texts = extract_ppt_texts(ppt_path)
-                ppt_secs = build_ppt_sections(ppt_texts, ch["number"])
-                sections.extend(ppt_secs)
-                notes.append(f"Slide {ppt_name}: đã trích xuất {len(ppt_secs)} mục kiến thức.")
+        slide_paths: List[Path] = []
+        for ppt_name in ch.get("pptFiles", []) + ch.get("slideFiles", []):
+            p = source_dir / ppt_name
+            if p.exists() and p.name.lower() not in seen_slide_names:
+                seen_slide_names.add(p.name.lower())
+                slide_paths.append(p)
+        for auto_p in auto_slides_by_chap.get(ch["number"], []):
+            if auto_p.name.lower() not in seen_slide_names:
+                seen_slide_names.add(auto_p.name.lower())
+                slide_paths.append(auto_p)
+
+        for slide_path in slide_paths:
+            rel = os.path.relpath(slide_path, ROOT_DIR).replace("\\", "/")
+            s_ext = slide_path.suffix.lower()
+            refs.append({
+                "name": slide_path.name,
+                "path": encode_web_path(rel),
+                "type": f"Slide bài giảng ({s_ext})",
+            })
+            slide_texts = extract_slide_texts(slide_path)
+            slide_secs = build_ppt_sections(slide_texts, ch["number"])
+            sections.extend(slide_secs)
+            notes.append(f"Slide {slide_path.name}: đã trích xuất {len(slide_secs)} mục kiến thức.")
 
         # Add extra summary points from study PDFs if found for this chapter
         extra_pts = pdf_snippets_by_chap.get(ch["topic"], [])[:5]
@@ -938,6 +1218,16 @@ def build_study_materials(subj_cfg: Dict[str, Any], source_dir: Path, all_files:
                 "points": extra_pts,
             })
 
+        key_points: List[str] = []
+        for sec in sections:
+            for pt in sec.get("points", []):
+                if len(pt) >= 24 and pt not in key_points:
+                    key_points.append(pt)
+                if len(key_points) >= 4:
+                    break
+            if len(key_points) >= 4:
+                break
+
         refs.extend(general_refs)
 
         materials.append({
@@ -945,6 +1235,7 @@ def build_study_materials(subj_cfg: Dict[str, Any], source_dir: Path, all_files:
             "topic": ch["topic"],
             "title": ch.get("shortTitle", ch["topic"]),
             "summary": ch.get("summary", ""),
+            "keyPoints": key_points,
             "sections": sections,
             "referenceFiles": refs,
         })
@@ -1020,7 +1311,7 @@ def sync_subject(subj_cfg: Dict[str, Any], ai_cache: Optional[Dict[str, Any]] = 
 
     for f in sorted(all_files, key=lambda p: p.name.lower()):
         ext = f.suffix.lower()
-        if ext == ".ppt" or f.name in study_hints:
+        if ext in (".ppt", ".pptx") or f.name in study_hints or is_theory_file(f, subj_cfg):
             continue
         if ext == ".json":
             qs, st = parse_seed_or_json(f, chapters, is_seed=False)
@@ -1112,9 +1403,57 @@ def sync_subject(subj_cfg: Dict[str, Any], ai_cache: Optional[Dict[str, Any]] = 
             "topic": q["topic"],
         })
 
-    # Extract study materials (preserve curated theory if present, refreshing referenceFiles)
-    study_materials, material_notes = build_study_materials(subj_cfg, source_dir, all_files)
-    if data_file.exists():
+    # Infer chapters automatically if config omitted them
+    effective_chapters = list(chapters)
+    if not effective_chapters and final_questions:
+        inferred_topics: List[str] = []
+        seen_t = set()
+        for q in final_questions:
+            t = q.get("topic") or "Kiến thức chung"
+            if t not in seen_t:
+                seen_t.add(t)
+                inferred_topics.append(t)
+        effective_chapters = [
+            {"number": idx + 1, "topic": t, "shortTitle": t, "summary": ""}
+            for idx, t in enumerate(inferred_topics)
+        ]
+
+    # Resolve study materials with priority:
+    # 1. Explicit theoryFile or auto-detected ly_thuyet.{md,json,txt} in sourceDir
+    # 2. Existing curated studyMaterials in data_file
+    # 3. Auto-extracted materials from slides & study PDFs
+    study_materials, material_notes = build_study_materials(
+        {**subj_cfg, "chapters": effective_chapters},
+        source_dir,
+        all_files,
+    )
+
+    custom_theory_path: Optional[Path] = None
+    if subj_cfg.get("theoryFile"):
+        cand_path = ROOT_DIR / str(subj_cfg["theoryFile"])
+        if not cand_path.exists():
+            cand_path = source_dir / Path(str(subj_cfg["theoryFile"])).name
+        if cand_path.exists():
+            custom_theory_path = cand_path
+    if custom_theory_path is None:
+        for f in sorted(all_files, key=lambda p: p.name.lower()):
+            if is_theory_file(f, subj_cfg):
+                custom_theory_path = f
+                break
+
+    refs_by_topic = {m.get("topic"): m.get("referenceFiles", []) for m in study_materials if m.get("topic")}
+    refs_by_num = {m.get("chapterNumber"): m.get("referenceFiles", []) for m in study_materials if m.get("chapterNumber") is not None}
+
+    if custom_theory_path is not None:
+        custom_materials = load_custom_theory_file(custom_theory_path, effective_chapters)
+        if custom_materials:
+            for item in custom_materials:
+                fresh_refs = refs_by_topic.get(item.get("topic")) or refs_by_num.get(item.get("chapterNumber"))
+                if fresh_refs and not item.get("referenceFiles"):
+                    item["referenceFiles"] = fresh_refs
+            study_materials = custom_materials
+            material_notes = [f"Đã nạp lý thuyết chương từ tệp {custom_theory_path.name} ({len(custom_materials)} chương)."]
+    elif data_file.exists():
         try:
             existing_payload = json.loads(data_file.read_text(encoding="utf-8"))
             existing_materials = existing_payload.get("studyMaterials")
@@ -1123,8 +1462,6 @@ def sync_subject(subj_cfg: Dict[str, Any], ai_cache: Optional[Dict[str, Any]] = 
                 and len(existing_materials) > 0
                 and all(isinstance(item, dict) and item.get("curated") is True for item in existing_materials)
             ):
-                refs_by_topic = {m.get("topic"): m.get("referenceFiles", []) for m in study_materials if m.get("topic")}
-                refs_by_num = {m.get("chapterNumber"): m.get("referenceFiles", []) for m in study_materials if m.get("chapterNumber") is not None}
                 for item in existing_materials:
                     fresh_refs = refs_by_topic.get(item.get("topic")) or refs_by_num.get(item.get("chapterNumber"))
                     if fresh_refs is not None:
@@ -1160,7 +1497,7 @@ def sync_subject(subj_cfg: Dict[str, Any], ai_cache: Optional[Dict[str, Any]] = 
 
     chap_dist = Counter(q["topic"] for q in final_questions)
     report_lines.append("Phân bổ câu hỏi theo chương:")
-    for ch in chapters:
+    for ch in effective_chapters:
         report_lines.append(f"  - {ch['topic']}: {chap_dist.get(ch['topic'], 0)} câu")
 
     report_lines.append("Tài liệu học đã tích hợp:")
@@ -1174,8 +1511,9 @@ def sync_subject(subj_cfg: Dict[str, Any], ai_cache: Optional[Dict[str, Any]] = 
         "dataFile": subj_cfg["dataFile"],
         "questionCount": len(final_questions),
     }
-    if chapters:
-        subject_meta["chapterCount"] = len(chapters)
+    chap_count = len(effective_chapters) or len(study_materials)
+    if chap_count > 0:
+        subject_meta["chapterCount"] = chap_count
     if study_materials:
         subject_meta["hasStudyMaterials"] = True
 

@@ -286,6 +286,108 @@
     }
   }
 
+  function renderStudyProgressBar(state) {
+    var host = state.refs.progressHost;
+    if (!host) return;
+    host.textContent = '';
+
+    var isChapter = state.scopeMode === 'chapter' && Boolean(state.selectedTopic);
+    var scoped = isChapter
+      ? state.questions.filter(function (q) { return q.topic === state.selectedTopic; })
+      : state.questions;
+
+    var studiedSet = new Set(state.progress.studiedIds || []);
+    var wrongSet = new Set(state.progress.wrongQuestions || []);
+    var flaggedSet = new Set(state.progress.flaggedQuestions || []);
+    var studyAnswers = state.progress.studyAnswers && typeof state.progress.studyAnswers === 'object'
+      ? state.progress.studyAnswers
+      : {};
+
+    var total = scoped.length;
+    var studied = 0;
+    var correct = 0;
+    var wrong = 0;
+    var flagged = 0;
+
+    for (var i = 0; i < total; i += 1) {
+      var qId = scoped[i].id;
+      var isStudied = studiedSet.has(qId);
+      var isWrong = wrongSet.has(qId);
+      if (isStudied) {
+        studied += 1;
+        var ans = studyAnswers[qId];
+        if ((ans && ans.isCorrect) || (!ans && !isWrong)) {
+          correct += 1;
+        }
+      }
+      if (isWrong) wrong += 1;
+      if (flaggedSet.has(qId)) flagged += 1;
+    }
+
+    var studiedPct = total > 0 ? Math.min(100, Math.round((studied / total) * 100)) : 0;
+    var correctPct = total > 0 ? Math.min(100, Math.round((correct / total) * 100)) : 0;
+    var remaining = Math.max(0, total - studied);
+
+    var card = document.createElement('div');
+    card.className = 'card study-progress-card stack-sm';
+
+    var header = document.createElement('div');
+    header.className = 'study-progress-header';
+
+    var labelEl = document.createElement('span');
+    labelEl.className = 'text-sm font-bold wrap-anywhere';
+    labelEl.textContent = isChapter ? 'Tiến độ chương: ' + state.selectedTopic : 'Tiến độ ôn tập toàn môn';
+
+    var pctEl = document.createElement('span');
+    pctEl.className = 'badge ' + (correctPct === 100 ? 'badge-success' : 'badge-primary');
+    pctEl.textContent = 'Đã ôn ' + studied + '/' + total + ' câu (' + studiedPct + '%)';
+
+    header.appendChild(labelEl);
+    header.appendChild(pctEl);
+
+    var hasSecondary = studiedPct > correctPct;
+    var track = document.createElement('div');
+    track.className = hasSecondary ? 'progress-track is-dual' : 'progress-track';
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-valuemin', '0');
+    track.setAttribute('aria-valuemax', '100');
+    track.setAttribute('aria-valuenow', String(studiedPct));
+    track.setAttribute('aria-label', labelEl.textContent);
+
+    if (hasSecondary) {
+      var studiedFill = document.createElement('div');
+      studiedFill.className = 'progress-fill-secondary';
+      studiedFill.style.width = studiedPct + '%';
+      track.appendChild(studiedFill);
+    }
+
+    var correctFill = document.createElement('div');
+    correctFill.className = 'progress-fill is-success';
+    correctFill.style.width = correctPct + '%';
+    track.appendChild(correctFill);
+
+    var statsRow = document.createElement('div');
+    statsRow.className = 'subject-metrics';
+
+    var statsItems = [
+      'Làm đúng: ' + correct + ' (' + correctPct + '%)',
+      'Cần ôn lại (sai): ' + wrong,
+      'Chưa làm: ' + remaining,
+      'Đánh dấu: ' + flagged
+    ];
+    for (var s = 0; s < statsItems.length; s += 1) {
+      var pill = document.createElement('span');
+      pill.className = 'subject-metric-pill';
+      pill.textContent = statsItems[s];
+      statsRow.appendChild(pill);
+    }
+
+    card.appendChild(header);
+    card.appendChild(track);
+    card.appendChild(statsRow);
+    host.appendChild(card);
+  }
+
   function renderNavigatorStrip(state) {
     var host = state.refs.navStripHost;
     host.textContent = '';
@@ -396,6 +498,7 @@
       refreshDisplayedQuestions(state);
       syncScopeControls(state);
       updateSummaryAndTabCounts(state);
+      renderStudyProgressBar(state);
       renderQuestionArea(state);
       renderNavigatorStrip(state);
       renderStudyMaterialsPanel(state);
@@ -468,6 +571,7 @@
       flagLabel.textContent = result.flagged ? 'Đã đánh dấu ôn lại' : 'Câu khó / Cần ôn lại';
 
       updateSummaryAndTabCounts(state);
+      renderStudyProgressBar(state);
       renderNavigatorStrip(state);
     });
 
@@ -534,6 +638,7 @@
           // so the current card & feedback remain visible until user navigates or switches filter.
           updateSummaryAndTabCounts(state);
           syncScopeControls(state);
+          renderStudyProgressBar(state);
           renderQuestionArea(state);
           renderNavigatorStrip(state);
         });
@@ -609,6 +714,7 @@
         state.progress = QuizApp.Storage.removeWrongQuestion(state.subjectMeta.code, q.id);
         refreshDisplayedQuestions(state);
         updateSummaryAndTabCounts(state);
+        renderStudyProgressBar(state);
         renderQuestionArea(state);
         renderNavigatorStrip(state);
         notifyToast('Đã bỏ câu hỏi khỏi danh sách câu làm sai.', 'success');
@@ -752,6 +858,11 @@
     state.refs.materialsHost = materialsHost;
     container.appendChild(materialsHost);
 
+    // Study Progress Bar Host
+    var progressHost = document.createElement('div');
+    state.refs.progressHost = progressHost;
+    container.appendChild(progressHost);
+
     // Controls card (Scope mode + Chapter selector + Filter tabs + Topic select)
     var controlsCard = document.createElement('div');
     controlsCard.className = 'card study-controls-card stack-md';
@@ -808,6 +919,7 @@
         refreshDisplayedQuestions(state);
         syncScopeControls(state);
         updateSummaryAndTabCounts(state);
+        renderStudyProgressBar(state);
         renderQuestionArea(state);
         renderNavigatorStrip(state);
         renderStudyMaterialsPanel(state);
@@ -826,6 +938,7 @@
         refreshDisplayedQuestions(state);
         syncScopeControls(state);
         updateSummaryAndTabCounts(state);
+        renderStudyProgressBar(state);
         renderQuestionArea(state);
         renderNavigatorStrip(state);
         renderStudyMaterialsPanel(state);
@@ -872,6 +985,7 @@
           refreshDisplayedQuestions(state);
           updateSummaryAndTabCounts(state);
           syncScopeControls(state);
+          renderStudyProgressBar(state);
           renderQuestionArea(state);
           renderNavigatorStrip(state);
         });
@@ -915,6 +1029,7 @@
       state.currentIndex = 0;
       refreshDisplayedQuestions(state);
       syncScopeControls(state);
+      renderStudyProgressBar(state);
       renderQuestionArea(state);
       renderNavigatorStrip(state);
       renderStudyMaterialsPanel(state);
@@ -996,6 +1111,9 @@
         pill.className = 'chapter-pill-btn' + (selected ? ' is-selected' : '');
         pill.setAttribute('aria-pressed', String(selected));
 
+        var topRow = document.createElement('span');
+        topRow.className = 'chapter-pill-top';
+
         var titleEl = document.createElement('span');
         titleEl.className = 'chapter-pill-title';
         titleEl.textContent = topicName;
@@ -1004,8 +1122,18 @@
         metaEl.className = 'chapter-pill-meta';
         metaEl.textContent = stats.studied + '/' + stats.total + ' câu';
 
-        pill.appendChild(titleEl);
-        pill.appendChild(metaEl);
+        topRow.appendChild(titleEl);
+        topRow.appendChild(metaEl);
+        pill.appendChild(topRow);
+
+        var pillPct = stats.total > 0 ? Math.min(100, Math.round((stats.studied / stats.total) * 100)) : 0;
+        var pillTrack = document.createElement('span');
+        pillTrack.className = 'chapter-pill-progress';
+        var pillFill = document.createElement('span');
+        pillFill.className = 'chapter-pill-progress-fill' + (pillPct === 100 ? ' is-success' : '');
+        pillFill.style.width = pillPct + '%';
+        pillTrack.appendChild(pillFill);
+        pill.appendChild(pillTrack);
 
         pill.addEventListener('click', function () {
           if (state !== activeState) return;
@@ -1017,6 +1145,7 @@
           }
           refreshDisplayedQuestions(state);
           syncScopeControls(state);
+          renderStudyProgressBar(state);
           renderQuestionArea(state);
           renderNavigatorStrip(state);
           renderStudyMaterialsPanel(state);
@@ -1259,6 +1388,7 @@
         studiedBadge: null,
         toggleMaterialsBtn: null,
         materialsHost: null,
+        progressHost: null,
         switchExamText: null,
         btnScopeAll: null,
         btnScopeChap: null,
@@ -1279,6 +1409,7 @@
     buildStudyShell(container, state);
     syncScopeControls(state);
     updateSummaryAndTabCounts(state);
+    renderStudyProgressBar(state);
     renderStudyMaterialsPanel(state);
     renderQuestionArea(state);
     renderNavigatorStrip(state);

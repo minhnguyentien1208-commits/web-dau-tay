@@ -2,8 +2,80 @@
   'use strict';
 
   var SUBJECTS_INDEX_URL = './data/subjects.json';
+  var ADMIN_CONFIG_URL = './data/admin_config.json';
+  var ADMIN_OVERRIDES_KEY = 'quiz_app_admin_overrides_v1';
   var VALID_OPTION_KEYS = ['A', 'B', 'C', 'D'];
   var subjectBankCache = new Map();
+
+  function getSafeLocalStorage() {
+    try {
+      if (typeof root !== 'undefined' && root.localStorage) {
+        return root.localStorage;
+      }
+      if (typeof localStorage !== 'undefined') {
+        return localStorage;
+      }
+    } catch (err) {
+      return null;
+    }
+    return null;
+  }
+
+  function createEmptyOverrides() {
+    return {
+      subjects: null,
+      banks: {},
+      deletedFiles: []
+    };
+  }
+
+  function getAdminOverrides() {
+    var ls = getSafeLocalStorage();
+    if (!ls) return createEmptyOverrides();
+    try {
+      var raw = ls.getItem(ADMIN_OVERRIDES_KEY);
+      if (!raw) return createEmptyOverrides();
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return createEmptyOverrides();
+      return {
+        subjects: Array.isArray(parsed.subjects) ? parsed.subjects : null,
+        banks: parsed.banks && typeof parsed.banks === 'object' && !Array.isArray(parsed.banks)
+          ? parsed.banks
+          : {},
+        deletedFiles: Array.isArray(parsed.deletedFiles)
+          ? parsed.deletedFiles.filter(function (f) { return typeof f === 'string' && f.trim().length > 0; })
+          : []
+      };
+    } catch (err) {
+      return createEmptyOverrides();
+    }
+  }
+
+  function persistAdminOverrides(overrides) {
+    var ls = getSafeLocalStorage();
+    if (!ls) return;
+    try {
+      var hasSubs = Array.isArray(overrides.subjects);
+      var hasBanks = overrides.banks && Object.keys(overrides.banks).length > 0;
+      var hasDels = Array.isArray(overrides.deletedFiles) && overrides.deletedFiles.length > 0;
+      if (!hasSubs && !hasBanks && !hasDels) {
+        ls.removeItem(ADMIN_OVERRIDES_KEY);
+      } else {
+        ls.setItem(ADMIN_OVERRIDES_KEY, JSON.stringify(overrides));
+      }
+    } catch (err) {
+      // Ignore storage quota/access errors
+    }
+  }
+
+  function hasAdminOverrides() {
+    var ov = getAdminOverrides();
+    return Boolean(
+      Array.isArray(ov.subjects) ||
+      (ov.banks && Object.keys(ov.banks).length > 0) ||
+      (ov.deletedFiles && ov.deletedFiles.length > 0)
+    );
+  }
 
   function isFileProtocol() {
     try {
@@ -217,14 +289,75 @@
     };
   }
 
+  function buildNormalizedBank(data, subjectCode, fallbackName) {
+    var rawQuestions = Array.isArray(data && data.questions) ? data.questions : [];
+    var normalizedQuestions = rawQuestions.map(function (q, idx) {
+      return normalizeQuestion(q, idx, subjectCode);
+    });
+
+    return {
+      subjectCode: typeof data.subjectCode === 'string' && data.subjectCode.trim()
+        ? data.subjectCode.trim()
+        : subjectCode,
+      subjectName: typeof data.subjectName === 'string' && data.subjectName.trim()
+        ? data.subjectName.trim()
+        : (fallbackName || subjectCode),
+      studyMaterials: normalizeStudyMaterials(data && data.studyMaterials),
+      questions: normalizedQuestions
+    };
+  }
+
+  function countDistinctTopicsInBank(bank) {
+    var matCount = Array.isArray(bank.studyMaterials) ? bank.studyMaterials.length : 0;
+    if (matCount > 0) return matCount;
+    var seen = new Set();
+    var qs = Array.isArray(bank.questions) ? bank.questions : [];
+    for (var i = 0; i < qs.length; i += 1) {
+      var t = qs[i] && qs[i].topic ? qs[i].topic : 'Kiến thức chung';
+      seen.add(t);
+    }
+    return seen.size;
+  }
+
+  function applyBankSummaryToSubjectMeta(meta, bank) {
+    if (!meta || !bank) return meta;
+    meta.questionCount = Array.isArray(bank.questions) ? bank.questions.length : 0;
+    var chapCount = countDistinctTopicsInBank(bank);
+    if (chapCount > 0) {
+      meta.chapterCount = chapCount;
+    } else {
+      meta.chapterCount = 0;
+    }
+    meta.hasStudyMaterials = Array.isArray(bank.studyMaterials) && bank.studyMaterials.length > 0;
+    return meta;
+  }
+
   function loadSubjects() {
+    var overrides = getAdminOverrides();
+    if (Array.isArray(overrides.subjects)) {
+      var fromOverride = overrides.subjects.map(function (item, idx) {
+        var meta = normalizeSubjectMeta(item, idx);
+        if (overrides.banks && overrides.banks[meta.code]) {
+          var ovBank = buildNormalizedBank(overrides.banks[meta.code], meta.code, meta.name);
+          applyBankSummaryToSubjectMeta(meta, ovBank);
+        }
+        return meta;
+      });
+      return Promise.resolve(fromOverride);
+    }
+
     return fetchJson(SUBJECTS_INDEX_URL, 'danh sách môn học (data/subjects.json)')
       .then(function (data) {
         if (!data || !Array.isArray(data.subjects)) {
           throw new Error('Tệp data/subjects.json thiếu trường mảng "subjects".');
         }
         return data.subjects.map(function (item, idx) {
-          return normalizeSubjectMeta(item, idx);
+          var meta = normalizeSubjectMeta(item, idx);
+          if (overrides.banks && overrides.banks[meta.code]) {
+            var ovBank = buildNormalizedBank(overrides.banks[meta.code], meta.code, meta.name);
+            applyBankSummaryToSubjectMeta(meta, ovBank);
+          }
+          return meta;
         });
       });
   }
@@ -235,6 +368,18 @@
     }
 
     var subjectCode = String(subjectMeta.code).trim();
+    var overrides = getAdminOverrides();
+    if (overrides.banks && overrides.banks[subjectCode]) {
+      var overriddenBank = buildNormalizedBank(
+        overrides.banks[subjectCode],
+        subjectCode,
+        subjectMeta.name
+      );
+      subjectBankCache.set(subjectCode, overriddenBank);
+      subjectMeta.questionCount = overriddenBank.questions.length;
+      return Promise.resolve(overriddenBank);
+    }
+
     var cached = subjectBankCache.get(subjectCode);
     if (cached) {
       subjectMeta.questionCount = cached.questions.length;
@@ -256,23 +401,9 @@
           throw new Error('Dữ liệu ' + label + ' thiếu mảng "questions".');
         }
 
-        var normalizedQuestions = data.questions.map(function (q, idx) {
-          return normalizeQuestion(q, idx, subjectCode);
-        });
-
-        var bank = {
-          subjectCode: typeof data.subjectCode === 'string' && data.subjectCode.trim()
-            ? data.subjectCode.trim()
-            : subjectCode,
-          subjectName: typeof data.subjectName === 'string' && data.subjectName.trim()
-            ? data.subjectName.trim()
-            : (subjectMeta.name || subjectCode),
-          studyMaterials: normalizeStudyMaterials(data.studyMaterials),
-          questions: normalizedQuestions
-        };
-
+        var bank = buildNormalizedBank(data, subjectCode, subjectMeta.name);
         subjectBankCache.set(subjectCode, bank);
-        subjectMeta.questionCount = normalizedQuestions.length;
+        subjectMeta.questionCount = bank.questions.length;
         return bank;
       });
   }
@@ -284,10 +415,113 @@
     return subjectBankCache.get(subjectCode.trim()) || null;
   }
 
+  function invalidateCache(subjectCode) {
+    if (typeof subjectCode === 'string' && subjectCode.trim().length > 0) {
+      subjectBankCache.delete(subjectCode.trim());
+    } else {
+      subjectBankCache.clear();
+    }
+  }
+
+  function loadAdminConfig() {
+    return fetchJson(ADMIN_CONFIG_URL, 'cấu hình tài khoản quản trị (data/admin_config.json)');
+  }
+
+  function saveAdminSubjectsOverride(subjectsList) {
+    var overrides = getAdminOverrides();
+    overrides.subjects = Array.isArray(subjectsList)
+      ? subjectsList.map(function (s, idx) {
+          var meta = normalizeSubjectMeta(s, idx);
+          var out = {
+            code: meta.code,
+            name: meta.name,
+            description: meta.description,
+            dataFile: meta.dataFile,
+            questionCount: meta.questionCount
+          };
+          if (meta.chapterCount > 0) out.chapterCount = meta.chapterCount;
+          if (meta.hasStudyMaterials) out.hasStudyMaterials = true;
+          return out;
+        })
+      : null;
+    persistAdminOverrides(overrides);
+    invalidateCache();
+  }
+
+  function saveAdminBankOverride(subjectCode, bankPayload, dataFile) {
+    var code = String(subjectCode || '').trim();
+    if (!code) return null;
+    var normalizedBank = buildNormalizedBank(bankPayload || {}, code, bankPayload && bankPayload.subjectName);
+    var overrides = getAdminOverrides();
+    overrides.banks[code] = {
+      subjectCode: normalizedBank.subjectCode,
+      subjectName: normalizedBank.subjectName,
+      dataFile: typeof dataFile === 'string' && dataFile.trim() ? dataFile.trim() : '',
+      studyMaterials: normalizedBank.studyMaterials,
+      questions: normalizedBank.questions
+    };
+
+    if (Array.isArray(overrides.subjects)) {
+      for (var i = 0; i < overrides.subjects.length; i += 1) {
+        if (overrides.subjects[i] && overrides.subjects[i].code === code) {
+          applyBankSummaryToSubjectMeta(overrides.subjects[i], normalizedBank);
+          if (!overrides.banks[code].dataFile && overrides.subjects[i].dataFile) {
+            overrides.banks[code].dataFile = overrides.subjects[i].dataFile;
+          }
+          break;
+        }
+      }
+    }
+
+    persistAdminOverrides(overrides);
+    subjectBankCache.set(code, normalizedBank);
+    return normalizedBank;
+  }
+
+  function deleteAdminSubjectOverride(subjectCode, dataFile) {
+    var code = String(subjectCode || '').trim();
+    if (!code) return;
+    var overrides = getAdminOverrides();
+    if (overrides.banks && overrides.banks[code]) {
+      delete overrides.banks[code];
+    }
+    if (typeof dataFile === 'string' && dataFile.trim()) {
+      var trimmedFile = dataFile.trim();
+      if (overrides.deletedFiles.indexOf(trimmedFile) === -1) {
+        overrides.deletedFiles.push(trimmedFile);
+      }
+    }
+    persistAdminOverrides(overrides);
+    invalidateCache(code);
+  }
+
+  function clearAdminOverrides(subjectCode) {
+    if (typeof subjectCode === 'string' && subjectCode.trim().length > 0) {
+      var code = subjectCode.trim();
+      var overrides = getAdminOverrides();
+      if (overrides.banks && overrides.banks[code]) {
+        delete overrides.banks[code];
+      }
+      persistAdminOverrides(overrides);
+      invalidateCache(code);
+      return;
+    }
+    persistAdminOverrides(createEmptyOverrides());
+    invalidateCache();
+  }
+
   var DataLoader = {
     loadSubjects: loadSubjects,
     loadSubjectQuestions: loadSubjectQuestions,
-    getCachedSubjectData: getCachedSubjectData
+    getCachedSubjectData: getCachedSubjectData,
+    invalidateCache: invalidateCache,
+    loadAdminConfig: loadAdminConfig,
+    getAdminOverrides: getAdminOverrides,
+    hasAdminOverrides: hasAdminOverrides,
+    saveAdminSubjectsOverride: saveAdminSubjectsOverride,
+    saveAdminBankOverride: saveAdminBankOverride,
+    deleteAdminSubjectOverride: deleteAdminSubjectOverride,
+    clearAdminOverrides: clearAdminOverrides
   };
 
   root.QuizApp = root.QuizApp || {};

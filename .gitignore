@@ -1,7 +1,10 @@
-# Bảo vệ khóa API AI (không bao giờ đẩy lên GitHub công khai)
+# Bảo vệ khóa API AI & script quản trị cục bộ (không đẩy lên GitHub công khai)
 .env
 .env.local
 .env.*.local
+doi_tai_khoan_admin.bat
+mo_web_admin.bat
+cap_nhat_bo_de.bat
 
 # Python cache & môi trường ảo
 __pycache__/

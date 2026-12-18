@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ============================================================
-echo   CAP NHAT DU LIEU CAU HOI, TAI LIEU HOC & GIAI THICH AI
+echo   CAP NHAT DU LIEU CAU HOI, TAI LIEU HOC ^& GIAI THICH AI
 echo ============================================================
 echo.
 set "PY_EXE=C:\Users\Admin\AppData\Local\Programs\Python\Python313\python.exe"

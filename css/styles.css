@@ -733,11 +733,30 @@ aside,
   overflow: hidden;
 }
 
+.progress-track.is-dual {
+  position: relative;
+}
+
 .progress-fill {
   height: 100%;
   width: 0%;
   border-radius: var(--radius-full);
   background-color: var(--primary);
+  transition: width var(--transition-base);
+}
+
+.progress-track.is-dual .progress-fill {
+  position: relative;
+  z-index: 1;
+}
+
+.progress-fill-secondary {
+  position: absolute;
+  inset: 0 auto 0 0;
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-full);
+  background-color: var(--primary-border);
   transition: width var(--transition-base);
 }
 
@@ -1977,9 +1996,10 @@ aside,
 
 .chapter-pill-btn {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   width: 100%;
   padding: 10px 12px;
   border-radius: var(--radius-md);
@@ -1989,6 +2009,46 @@ aside,
   text-align: left;
   cursor: pointer;
   transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.chapter-pill-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.chapter-pill-progress,
+.theory-chapter-progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.theory-chapter-progress {
+  height: 5px;
+  margin-top: 4px;
+}
+
+.chapter-pill-progress-fill,
+.theory-chapter-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-full);
+  background-color: var(--primary);
+  transition: width var(--transition-base);
+}
+
+.chapter-pill-progress-fill.is-success,
+.theory-chapter-progress-fill.is-success {
+  background-color: var(--success);
 }
 
 .chapter-pill-btn:hover {
@@ -2478,6 +2538,178 @@ aside,
   font-weight: 800;
   color: var(--text-primary);
   letter-spacing: -0.02em;
+}
+
+.home-progress-overview {
+  margin-bottom: 18px;
+  border-left: 4px solid var(--primary);
+}
+
+.home-overview-bars {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 680px) {
+  .home-overview-bars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+.subject-progress-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.study-progress-card {
+  margin-bottom: 16px;
+}
+
+.study-progress-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Admin Panel (Login + CRUD)
+   ========================================================================== */
+
+.admin-login-wrap {
+  display: flex;
+  justify-content: center;
+  padding-block: 16px 32px;
+}
+
+.admin-login-card {
+  width: 100%;
+  max-width: 460px;
+  border-top: 4px solid var(--primary);
+}
+
+.admin-password-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-password-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-toolbar {
+  border-left: 4px solid var(--primary);
+}
+
+.admin-toolbar-actions {
+  justify-content: flex-end;
+}
+
+.admin-form-card {
+  border-left: 4px solid var(--secondary);
+}
+
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .admin-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .admin-form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-textarea {
+  resize: vertical;
+  min-height: 70px;
+  line-height: 1.5;
+}
+
+.admin-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-row-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface-alt);
+}
+
+@media (min-width: 768px) {
+  .admin-row-card {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}
+
+.admin-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-row-actions {
+  flex-shrink: 0;
+}
+
+.admin-section-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-section-item {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface-alt);
+}
+
+.admin-pagination {
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-color);
+}
+
+@media (max-width: 480px) {
+  #btn-admin-nav span {
+    display: none;
+  }
 }
 
 /* ==========================================================================
