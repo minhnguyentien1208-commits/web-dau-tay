@@ -112,6 +112,7 @@
       wrongQuestions: [],
       flaggedQuestions: [],
       history: [],
+      chapterProgress: {},
       updatedAt: new Date().toISOString()
     };
   }
@@ -194,6 +195,43 @@
     };
   }
 
+  function sanitizeChapterProgress(rawMap) {
+    var clean = {};
+    if (!isPlainObject(rawMap)) {
+      return clean;
+    }
+    var keys = Object.keys(rawMap);
+    for (var i = 0; i < keys.length; i += 1) {
+      var topic = keys[i];
+      var entry = rawMap[topic];
+      if (typeof topic !== 'string' || topic.trim().length === 0 || !isPlainObject(entry)) {
+        continue;
+      }
+      var cleanTopic = topic.trim();
+      var attempts = Number(entry.exerciseAttempts);
+      var bestCorrect = Number(entry.bestCorrect);
+      var bestTotal = Number(entry.bestTotal);
+      var bestAccuracy = Number(entry.bestAccuracy);
+
+      clean[cleanTopic] = {
+        theoryRead: Boolean(entry.theoryRead),
+        theoryReadAt: typeof entry.theoryReadAt === 'string' && entry.theoryReadAt
+          ? entry.theoryReadAt
+          : null,
+        exerciseAttempts: Number.isFinite(attempts) && attempts > 0 ? Math.floor(attempts) : 0,
+        bestCorrect: Number.isFinite(bestCorrect) && bestCorrect > 0 ? Math.floor(bestCorrect) : 0,
+        bestTotal: Number.isFinite(bestTotal) && bestTotal > 0 ? Math.floor(bestTotal) : 0,
+        bestAccuracy: Number.isFinite(bestAccuracy)
+          ? Math.max(0, Math.min(100, Math.round(bestAccuracy)))
+          : 0,
+        lastScoreAt: typeof entry.lastScoreAt === 'string' && entry.lastScoreAt
+          ? entry.lastScoreAt
+          : null
+      };
+    }
+    return clean;
+  }
+
   function sanitizeProgress(raw, subjectCode) {
     var code = normalizeSubjectCode(subjectCode);
     if (!isPlainObject(raw)) {
@@ -217,6 +255,7 @@
       wrongQuestions: deduplicateStrings(raw.wrongQuestions),
       flaggedQuestions: deduplicateStrings(raw.flaggedQuestions),
       history: cleanHistory,
+      chapterProgress: sanitizeChapterProgress(raw.chapterProgress),
       updatedAt: typeof raw.updatedAt === 'string' && raw.updatedAt
         ? raw.updatedAt
         : new Date().toISOString()
@@ -369,6 +408,68 @@
     return createDefaultProgress(subjectCode);
   }
 
+  function ensureChapterEntry(progress, topic) {
+    if (!isPlainObject(progress.chapterProgress)) {
+      progress.chapterProgress = {};
+    }
+    if (!isPlainObject(progress.chapterProgress[topic])) {
+      progress.chapterProgress[topic] = {
+        theoryRead: false,
+        theoryReadAt: null,
+        exerciseAttempts: 0,
+        bestCorrect: 0,
+        bestTotal: 0,
+        bestAccuracy: 0,
+        lastScoreAt: null
+      };
+    }
+    return progress.chapterProgress[topic];
+  }
+
+  function setChapterTheoryRead(subjectCode, topic, isRead) {
+    var progress = getSubjectProgress(subjectCode);
+    if (typeof topic !== 'string' || topic.trim().length === 0) {
+      return progress;
+    }
+    var cleanTopic = topic.trim();
+    var entry = ensureChapterEntry(progress, cleanTopic);
+    var readFlag = Boolean(isRead);
+    entry.theoryRead = readFlag;
+    entry.theoryReadAt = readFlag ? new Date().toISOString() : null;
+    return persistProgress(subjectCode, progress);
+  }
+
+  function saveChapterExerciseResult(subjectCode, topic, correctCount, totalCount) {
+    var progress = getSubjectProgress(subjectCode);
+    if (typeof topic !== 'string' || topic.trim().length === 0) {
+      return progress;
+    }
+    var total = Math.floor(Number(totalCount));
+    if (!Number.isFinite(total) || total <= 0) {
+      return progress;
+    }
+    var rawCorrect = Math.floor(Number(correctCount));
+    var correct = Number.isFinite(rawCorrect) ? Math.max(0, Math.min(total, rawCorrect)) : 0;
+    var accuracy = Math.max(0, Math.min(100, Math.round((correct / total) * 100)));
+
+    var cleanTopic = topic.trim();
+    var entry = ensureChapterEntry(progress, cleanTopic);
+    entry.exerciseAttempts += 1;
+    entry.lastScoreAt = new Date().toISOString();
+
+    if (
+      entry.exerciseAttempts === 1 ||
+      accuracy > entry.bestAccuracy ||
+      (accuracy === entry.bestAccuracy && total >= entry.bestTotal)
+    ) {
+      entry.bestAccuracy = accuracy;
+      entry.bestCorrect = correct;
+      entry.bestTotal = total;
+    }
+
+    return persistProgress(subjectCode, progress);
+  }
+
   var Storage = {
     getTheme: getTheme,
     setTheme: setTheme,
@@ -377,6 +478,8 @@
     toggleFlaggedQuestion: toggleFlaggedQuestion,
     removeWrongQuestion: removeWrongQuestion,
     addExamHistory: addExamHistory,
+    setChapterTheoryRead: setChapterTheoryRead,
+    saveChapterExerciseResult: saveChapterExerciseResult,
     clearSubjectProgress: clearSubjectProgress
   };
 

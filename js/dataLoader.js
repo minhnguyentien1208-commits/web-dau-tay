@@ -136,14 +136,24 @@
           var sec = item.sections[s];
           if (!sec || typeof sec !== 'object') continue;
           var heading = typeof sec.heading === 'string' ? sec.heading.trim() : '';
+          var intro = typeof sec.intro === 'string' ? sec.intro.trim() : '';
           var points = Array.isArray(sec.points)
             ? sec.points.filter(function (pt) { return typeof pt === 'string' && pt.trim().length > 0; }).map(function (pt) { return pt.trim(); })
             : [];
-          if (heading || points.length > 0) {
-            sections.push({ heading: heading, points: points });
+          var note = typeof sec.note === 'string' ? sec.note.trim() : '';
+          if (heading || intro || points.length > 0 || note) {
+            sections.push({
+              heading: heading,
+              intro: intro,
+              points: points,
+              note: note
+            });
           }
         }
       }
+      var keyPoints = Array.isArray(item.keyPoints)
+        ? item.keyPoints.filter(function (kp) { return typeof kp === 'string' && kp.trim().length > 0; }).map(function (kp) { return kp.trim(); })
+        : [];
       var refs = [];
       if (Array.isArray(item.referenceFiles)) {
         for (var r = 0; r < item.referenceFiles.length; r += 1) {
@@ -165,6 +175,8 @@
         topic: topic || title,
         title: title || topic,
         summary: typeof item.summary === 'string' ? item.summary.trim() : '',
+        keyPoints: keyPoints,
+        curated: Boolean(item.curated),
         sections: sections,
         referenceFiles: refs
       });

@@ -714,6 +714,16 @@
     var headerActions = document.createElement('div');
     headerActions.className = 'row-wrap';
 
+    var goTheoryBtn = document.createElement('button');
+    goTheoryBtn.type = 'button';
+    goTheoryBtn.className = 'btn btn-outline';
+    goTheoryBtn.textContent = 'Học lý thuyết theo chương';
+    goTheoryBtn.addEventListener('click', function () {
+      var navOpts = state.selectedTopic ? { topic: state.selectedTopic } : null;
+      navigateTo('theory', state.subjectMeta.code, navOpts);
+    });
+    headerActions.appendChild(goTheoryBtn);
+
     if (state.studyMaterials && state.studyMaterials.length > 0) {
       var toggleMatBtn = document.createElement('button');
       toggleMatBtn.type = 'button';
@@ -1092,6 +1102,24 @@
         body.appendChild(sumP);
       }
 
+      if (Array.isArray(mat.keyPoints) && mat.keyPoints.length > 0) {
+        var kpBox = document.createElement('div');
+        kpBox.className = 'theory-keypoints-box stack-sm';
+        var kpTitle = document.createElement('div');
+        kpTitle.className = 'theory-keypoints-title';
+        kpTitle.textContent = 'Ghi nhớ trọng tâm';
+        var kpUl = document.createElement('ul');
+        kpUl.className = 'material-points-list';
+        for (var kp = 0; kp < mat.keyPoints.length; kp += 1) {
+          var kpLi = document.createElement('li');
+          kpLi.textContent = mat.keyPoints[kp];
+          kpUl.appendChild(kpLi);
+        }
+        kpBox.appendChild(kpTitle);
+        kpBox.appendChild(kpUl);
+        body.appendChild(kpBox);
+      }
+
       if (Array.isArray(mat.sections) && mat.sections.length > 0) {
         for (var s = 0; s < mat.sections.length; s += 1) {
           var sec = mat.sections[s];
@@ -1103,6 +1131,12 @@
             secHead.textContent = sec.heading;
             secBox.appendChild(secHead);
           }
+          if (sec.intro) {
+            var secIntro = document.createElement('p');
+            secIntro.className = 'text-sm text-secondary';
+            secIntro.textContent = sec.intro;
+            secBox.appendChild(secIntro);
+          }
           if (Array.isArray(sec.points) && sec.points.length > 0) {
             var ul = document.createElement('ul');
             ul.className = 'material-points-list';
@@ -1112,6 +1146,12 @@
               ul.appendChild(li);
             }
             secBox.appendChild(ul);
+          }
+          if (sec.note) {
+            var secNote = document.createElement('div');
+            secNote.className = 'theory-section-note';
+            secNote.textContent = sec.note;
+            secBox.appendChild(secNote);
           }
           body.appendChild(secBox);
         }

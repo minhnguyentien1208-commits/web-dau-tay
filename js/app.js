@@ -5,6 +5,7 @@
 
   const VIEW_IDS = {
     home: 'view-home',
+    theory: 'view-theory',
     study: 'view-study',
     exam: 'view-exam',
   };
@@ -269,7 +270,7 @@
   function parseHash(rawHash) {
     const cleaned = String(rawHash || '').replace(/^#\/?/, '').trim();
     if (!cleaned || cleaned === 'home') {
-      return { viewName: 'home', subjectCode: null, topic: null };
+      return { viewName: 'home', subjectCode: null, topic: null, step: null };
     }
 
     const qIdx = cleaned.indexOf('?');
@@ -277,12 +278,17 @@
     const queryPart = qIdx === -1 ? '' : cleaned.slice(qIdx + 1);
 
     let topic = null;
+    let step = null;
     if (queryPart) {
       try {
         const params = new URLSearchParams(queryPart);
         const t = params.get('topic');
         if (t && t.trim()) {
           topic = t.trim();
+        }
+        const st = params.get('step');
+        if (st && (st.trim() === 'theory' || st.trim() === 'exercise')) {
+          step = st.trim();
         }
       } catch (e) {
         // Ignore malformed query
@@ -293,24 +299,32 @@
     const head = (slashIdx === -1 ? pathPart : pathPart.slice(0, slashIdx)).toLowerCase();
     const tail = slashIdx === -1 ? '' : pathPart.slice(slashIdx + 1).trim();
 
-    if (head === 'study' || head === 'exam') {
+    if (head === 'theory' || head === 'study' || head === 'exam') {
       let decoded = tail;
       try {
         decoded = decodeURIComponent(tail);
       } catch (e) {
         // Keep raw tail if malformed encoding
       }
-      return { viewName: head, subjectCode: decoded || null, topic };
+      return { viewName: head, subjectCode: decoded || null, topic, step };
     }
 
-    return { viewName: 'home', subjectCode: null, topic: null };
+    return { viewName: 'home', subjectCode: null, topic: null, step: null };
   }
 
   function buildHash(viewName, subjectCode, options) {
-    if ((viewName === 'study' || viewName === 'exam') && subjectCode) {
+    if ((viewName === 'theory' || viewName === 'study' || viewName === 'exam') && subjectCode) {
       let base = `#${viewName}/${encodeURIComponent(subjectCode)}`;
+      const params = new URLSearchParams();
       if (options && typeof options.topic === 'string' && options.topic.trim()) {
-        base += `?topic=${encodeURIComponent(options.topic.trim())}`;
+        params.set('topic', options.topic.trim());
+      }
+      if (viewName === 'theory' && options && (options.step === 'theory' || options.step === 'exercise')) {
+        params.set('step', options.step);
+      }
+      const qs = params.toString();
+      if (qs) {
+        base += `?${qs}`;
       }
       return base;
     }
@@ -364,7 +378,11 @@
     }
 
     if (subtitleEl) {
-      if (viewName === 'study') {
+      if (viewName === 'theory') {
+        subtitleEl.textContent = subjectName
+          ? `Lý thuyết & Bài tập — ${subjectName}`
+          : 'Học lý thuyết theo chương';
+      } else if (viewName === 'study') {
         subtitleEl.textContent = subjectName
           ? `Học tập — ${subjectName}`
           : 'Chế độ Học tập';
@@ -452,7 +470,9 @@
     cleanupActiveView();
 
     const normalizedView =
-      viewName === 'study' || viewName === 'exam' ? viewName : 'home';
+      viewName === 'theory' || viewName === 'study' || viewName === 'exam'
+        ? viewName
+        : 'home';
 
     clearAllViewsAndShow(normalizedView);
     updateHeader(normalizedView, '');
@@ -535,12 +555,22 @@
     updateHeader(normalizedView, subjectMeta.name);
 
     const viewObj =
-      normalizedView === 'study' ? QuizApp.StudyView : QuizApp.ExamView;
+      normalizedView === 'theory'
+        ? QuizApp.TheoryView
+        : normalizedView === 'study'
+          ? QuizApp.StudyView
+          : QuizApp.ExamView;
 
     if (!viewObj || typeof viewObj.render !== 'function') {
+      const label =
+        normalizedView === 'theory'
+          ? 'Lý thuyết theo chương'
+          : normalizedView === 'study'
+            ? 'Học tập'
+            : 'Ôn thi';
       renderErrorState(
         targetContainer,
-        `Mô-đun ${normalizedView === 'study' ? 'Học tập' : 'Ôn thi'} chưa sẵn sàng.`
+        `Mô-đun ${label} chưa sẵn sàng.`
       );
       return;
     }
@@ -560,7 +590,9 @@
 
   function navigate(viewName, subjectCode, options) {
     const normalizedView =
-      viewName === 'study' || viewName === 'exam' ? viewName : 'home';
+      viewName === 'theory' || viewName === 'study' || viewName === 'exam'
+        ? viewName
+        : 'home';
     const targetHash = buildHash(normalizedView, subjectCode, options);
 
     if (window.location.hash !== targetHash) {
@@ -573,6 +605,14 @@
     routeTo(normalizedView, subjectCode || null, options || null);
   }
 
+  function buildParsedOptions(parsed) {
+    if (!parsed) return null;
+    const opts = {};
+    if (parsed.topic) opts.topic = parsed.topic;
+    if (parsed.step) opts.step = parsed.step;
+    return Object.keys(opts).length > 0 ? opts : null;
+  }
+
   function handleHashChange() {
     const currentHash = window.location.hash || '#home';
     if (expectedHash !== null && currentHash === expectedHash) {
@@ -581,7 +621,7 @@
     }
     expectedHash = null;
     const parsed = parseHash(currentHash);
-    routeTo(parsed.viewName, parsed.subjectCode, parsed.topic ? { topic: parsed.topic } : null);
+    routeTo(parsed.viewName, parsed.subjectCode, buildParsedOptions(parsed));
   }
 
   function init() {
@@ -600,7 +640,7 @@
     }
 
     const initial = parseHash(window.location.hash);
-    routeTo(initial.viewName, initial.subjectCode, initial.topic ? { topic: initial.topic } : null);
+    routeTo(initial.viewName, initial.subjectCode, buildParsedOptions(initial));
   }
 
   QuizApp.App = {

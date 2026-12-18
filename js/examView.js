@@ -318,6 +318,17 @@
     headerBar.appendChild(headerLeft);
 
     var headerActions = el('div', 'row-wrap');
+    var goTheoryBtn = el('button', 'btn btn-outline btn-sm', 'Học lý thuyết');
+    goTheoryBtn.type = 'button';
+    goTheoryBtn.addEventListener('click', function () {
+      if (App && typeof App.navigate === 'function') {
+        var theoryOpts = null;
+        if (state.scopeMode === 'chapter' && state.selectedTopics && state.selectedTopics.size === 1) {
+          theoryOpts = { topic: Array.from(state.selectedTopics)[0] };
+        }
+        App.navigate('theory', subjectMeta.code, theoryOpts);
+      }
+    });
     var goStudyBtn = el('button', 'btn btn-outline btn-sm', 'Chuyển sang Học tập');
     goStudyBtn.type = 'button';
     goStudyBtn.addEventListener('click', function () {
@@ -336,6 +347,7 @@
         App.navigate('home');
       }
     });
+    headerActions.appendChild(goTheoryBtn);
     headerActions.appendChild(goStudyBtn);
     headerActions.appendChild(goHomeBtn);
     headerBar.appendChild(headerActions);

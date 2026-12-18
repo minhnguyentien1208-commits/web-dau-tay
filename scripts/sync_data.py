@@ -983,13 +983,18 @@ def sync_subject(subj_cfg: Dict[str, Any], ai_cache: Optional[Dict[str, Any]] = 
         q_count = len(qs)
         extra = f" (đã áp dụng {ai_applied} giải thích AI)" if ai_applied else ""
         report_lines.append(f"[{code}] Môn tĩnh: {q_count} câu hỏi{extra} (giữ nguyên).")
-        return {
+        static_meta: Dict[str, Any] = {
             "code": code,
             "name": subj_cfg["name"],
             "description": subj_cfg["description"],
             "dataFile": subj_cfg["dataFile"],
             "questionCount": q_count,
-        }, report_lines
+        }
+        static_materials = existing.get("studyMaterials")
+        if isinstance(static_materials, list) and len(static_materials) > 0:
+            static_meta["chapterCount"] = len(static_materials)
+            static_meta["hasStudyMaterials"] = True
+        return static_meta, report_lines
 
     source_dir = ROOT_DIR / subj_cfg["sourceDir"]
     study_hints = set(subj_cfg.get("studyFileHints", []))
@@ -1107,8 +1112,27 @@ def sync_subject(subj_cfg: Dict[str, Any], ai_cache: Optional[Dict[str, Any]] = 
             "topic": q["topic"],
         })
 
-    # Extract study materials
+    # Extract study materials (preserve curated theory if present, refreshing referenceFiles)
     study_materials, material_notes = build_study_materials(subj_cfg, source_dir, all_files)
+    if data_file.exists():
+        try:
+            existing_payload = json.loads(data_file.read_text(encoding="utf-8"))
+            existing_materials = existing_payload.get("studyMaterials")
+            if (
+                isinstance(existing_materials, list)
+                and len(existing_materials) > 0
+                and all(isinstance(item, dict) and item.get("curated") is True for item in existing_materials)
+            ):
+                refs_by_topic = {m.get("topic"): m.get("referenceFiles", []) for m in study_materials if m.get("topic")}
+                refs_by_num = {m.get("chapterNumber"): m.get("referenceFiles", []) for m in study_materials if m.get("chapterNumber") is not None}
+                for item in existing_materials:
+                    fresh_refs = refs_by_topic.get(item.get("topic")) or refs_by_num.get(item.get("chapterNumber"))
+                    if fresh_refs is not None:
+                        item["referenceFiles"] = fresh_refs
+                study_materials = existing_materials
+                material_notes = ["Đã giữ nguyên nội dung lý thuyết biên soạn sẵn (curated) và cập nhật liên kết tệp tham khảo."]
+        except Exception:
+            pass
 
     output_payload = {
         "subjectCode": code,

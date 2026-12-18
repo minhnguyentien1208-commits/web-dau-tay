@@ -12,16 +12,20 @@
     {
       "code": "MLN111",
       "name": "Triết học Mác - Lênin",
-      "description": "Hệ thống câu hỏi trắc nghiệm về vấn đề cơ bản của triết học, chủ nghĩa duy vật biện chứng và chủ nghĩa duy vật lịch sử.",
+      "description": "Lý thuyết trọng tâm 3 chương và hệ thống câu hỏi trắc nghiệm về vấn đề cơ bản của triết học, chủ nghĩa duy vật biện chứng và chủ nghĩa duy vật lịch sử.",
       "dataFile": "data/triet_hoc.json",
-      "questionCount": 30
+      "questionCount": 30,
+      "chapterCount": 3,
+      "hasStudyMaterials": true
     },
     {
       "code": "IT101",
       "name": "Tin học & Kỹ năng số",
-      "description": "Kiến thức nền tảng về phần cứng, hệ điều hành, mạng máy tính, HTML/CSS/JavaScript cơ bản và biểu thức lập trình.",
+      "description": "Lý thuyết nền tảng 4 chương và bài tập thực hành về phần cứng, hệ điều hành, mạng máy tính, HTML/CSS/JavaScript và biểu thức lập trình.",
       "dataFile": "data/tin_hoc.json",
-      "questionCount": 25
+      "questionCount": 25,
+      "chapterCount": 4,
+      "hasStudyMaterials": true
     }
   ]
 }

@@ -2150,6 +2150,337 @@ aside,
 }
 
 /* ==========================================================================
+   Theory & Chapter Exercises View
+   ========================================================================== */
+
+.subject-card-actions .btn-full-span {
+  grid-column: 1 / -1;
+}
+
+.theory-header-progress {
+  width: 100%;
+  max-width: 320px;
+}
+
+.theory-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (min-width: 960px) {
+  .theory-layout {
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .theory-sidebar {
+    position: sticky;
+    top: calc(var(--header-height) + 16px);
+  }
+}
+
+.theory-sidebar,
+.theory-main,
+.theory-section-card,
+.theory-hero-card,
+.theory-result-card {
+  min-width: 0;
+}
+
+.theory-chapter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theory-chapter-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--bg-surface-alt);
+  color: var(--text-primary);
+  text-align: left;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.theory-chapter-item:hover {
+  border-color: var(--primary-border);
+  background-color: var(--bg-surface-hover);
+}
+
+.theory-chapter-item.is-active {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary-border);
+}
+
+.theory-chapter-badge {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+
+.theory-chapter-badge .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.theory-chapter-badge.is-read {
+  background-color: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+.theory-chapter-badge.is-completed {
+  background-color: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+.theory-chapter-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.theory-chapter-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.theory-chapter-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.theory-stepper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 600px) {
+  .theory-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.theory-step-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  background-color: var(--bg-surface);
+  text-align: left;
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.theory-step-btn:hover {
+  border-color: var(--primary-border);
+  background-color: var(--bg-surface-hover);
+}
+
+.theory-step-btn.is-active {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary-border);
+}
+
+.theory-step-num {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-surface-alt);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theory-step-btn.is-active .theory-step-num {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.theory-step-num.is-done {
+  background-color: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+.theory-step-num .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.theory-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.theory-step-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.theory-step-sub {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.theory-hero-card {
+  border-left: 4px solid var(--primary);
+}
+
+.theory-chapter-heading {
+  margin: 0;
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.theory-chapter-summary {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.theory-keypoints-box {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+}
+
+.theory-keypoints-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.theory-sections-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.theory-section-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--primary);
+}
+
+.theory-section-intro {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+}
+
+.theory-points-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.94rem;
+  line-height: 1.68;
+  color: var(--text-secondary);
+}
+
+.theory-points-list li {
+  overflow-wrap: anywhere;
+}
+
+.theory-section-note {
+  margin-top: 4px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--warning);
+  background-color: var(--warning-soft);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.theory-bottom-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1.5px solid var(--primary-border);
+  background-color: var(--bg-surface);
+}
+
+.theory-chapter-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.theory-config-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-color);
+}
+
+.theory-result-card {
+  border-top: 4px solid var(--primary);
+}
+
+.theory-result-score {
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
    Reduced Motion
    ========================================================================== */
 

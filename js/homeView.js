@@ -288,6 +288,32 @@
     flaggedPill.textContent = 'Đánh dấu: ' + flaggedCount;
     metricsRow.appendChild(flaggedPill);
 
+    if (subject.chapterCount > 0) {
+      var chapMap = progress.chapterProgress && typeof progress.chapterProgress === 'object'
+        ? progress.chapterProgress
+        : {};
+      var chapKeys = Object.keys(chapMap);
+      var readChapters = 0;
+      var completedChapters = 0;
+      for (var c = 0; c < chapKeys.length; c += 1) {
+        var cp = chapMap[chapKeys[c]];
+        if (cp && cp.theoryRead) {
+          readChapters += 1;
+          if (cp.exerciseAttempts > 0 && cp.bestAccuracy >= 70) {
+            completedChapters += 1;
+          }
+        }
+      }
+      var chapPill = document.createElement('span');
+      chapPill.className = 'subject-metric-pill';
+      if (completedChapters === 0 && readChapters > 0) {
+        chapPill.textContent = 'Lý thuyết: ' + readChapters + '/' + subject.chapterCount + ' chương';
+      } else {
+        chapPill.textContent = 'Chương: ' + completedChapters + '/' + subject.chapterCount + ' xong';
+      }
+      metricsRow.appendChild(chapPill);
+    }
+
     if (history.length > 0) {
       var latestEntry = history[0];
       var latestScore = latestEntry && typeof latestEntry.score !== 'undefined'
@@ -315,10 +341,18 @@
     var actionsRow = document.createElement('div');
     actionsRow.className = 'subject-card-actions';
 
+    var theoryBtn = document.createElement('button');
+    theoryBtn.type = 'button';
+    theoryBtn.className = 'btn btn-primary btn-full-span';
+    theoryBtn.textContent = 'Học lý thuyết & Bài tập';
+    theoryBtn.addEventListener('click', function () {
+      navigateTo('theory', subject.code);
+    });
+
     var studyBtn = document.createElement('button');
     studyBtn.type = 'button';
-    studyBtn.className = 'btn btn-primary';
-    studyBtn.textContent = 'Học tập';
+    studyBtn.className = 'btn btn-outline';
+    studyBtn.textContent = 'Luyện câu hỏi';
     studyBtn.addEventListener('click', function () {
       navigateTo('study', subject.code);
     });
@@ -331,6 +365,7 @@
       navigateTo('exam', subject.code);
     });
 
+    actionsRow.appendChild(theoryBtn);
     actionsRow.appendChild(studyBtn);
     actionsRow.appendChild(examBtn);
 
@@ -439,7 +474,7 @@
     var subtitle = document.createElement('p');
     subtitle.className = 'home-subtitle';
     subtitle.textContent =
-      'Chọn môn học để luyện tập không giới hạn thời gian hoặc thi thử tính giờ với phân tích chi tiết theo từng chủ đề.';
+      'Học lý thuyết từng chương kèm bài tập củng cố, luyện ngân hàng câu hỏi không giới hạn thời gian hoặc thi thử tính giờ.';
 
     hero.appendChild(title);
     hero.appendChild(subtitle);

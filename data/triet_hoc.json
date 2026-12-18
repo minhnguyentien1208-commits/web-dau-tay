@@ -1,6 +1,134 @@
 {
   "subjectCode": "MLN111",
   "subjectName": "Triết học Mác - Lênin",
+  "studyMaterials": [
+    {
+      "chapterNumber": 1,
+      "topic": "Chương 1: Khái luận về triết học và triết học Mác - Lênin",
+      "title": "Chương 1: Khái luận về Triết học & Triết học Mác - Lênin",
+      "summary": "Nắm vững khái niệm triết học, vấn đề cơ bản của triết học (hai mặt bản thể luận và nhận thức luận), sự đối lập giữa phương pháp biện chứng và siêu hình, cùng điều kiện ra đời và vai trò của triết học Mác - Lênin.",
+      "curated": true,
+      "keyPoints": [
+        "Vấn đề cơ bản của mọi triết học là mối quan hệ giữa tư duy và tồn tại (ý thức và vật chất).",
+        "Mặt thứ nhất giải quyết cái nào có trước, cái nào quyết định (Chủ nghĩa duy vật vs Chủ nghĩa duy tâm); Mặt thứ hai giải quyết khả năng nhận thức thế giới (Khả tri luận vs Bất khả tri luận).",
+        "Triết học Mác kế thừa trực tiếp phép biện chứng của Hêghen và chủ nghĩa duy vật của Phơbách, dựa trên 3 phát minh khoa học tự nhiên thế kỷ XIX.",
+        "Hạt nhân lý luận của thế giới quan khoa học là chủ nghĩa duy vật biện chứng; triết học Mác gắn chặt lý luận với thực tiễn cải tạo thế giới."
+      ],
+      "sections": [
+        {
+          "heading": "1. Vấn đề cơ bản của triết học",
+          "intro": "Theo Ph. Ăngghen trong tác phẩm Lút-vích Phơ-bách và sự cáo chung của triết học cổ điển Đức, mọi hệ thống triết học đều xoay quanh việc giải quyết mối quan hệ giữa tư duy và tồn tại (giữa tinh thần và giới tự nhiên, ý thức và vật chất).",
+          "points": [
+            "Mặt thứ nhất (Bản thể luận): Trả lời câu hỏi giữa vật chất và ý thức, cái nào có trước, cái nào có sau, cái nào quyết định cái nào. Chủ nghĩa duy vật khẳng định vật chất có trước và quyết định ý thức; chủ nghĩa duy tâm cho rằng ý thức, tinh thần có trước và sản sinh ra giới tự nhiên.",
+            "Mặt thứ hai (Nhận thức luận): Trả lời câu hỏi con người có khả năng nhận thức được thế giới hay không. Khả tri luận thừa nhận khả năng nhận thức bản chất thế giới; Bất khả tri luận phủ nhận khả năng nhận thức bản chất sự vật (cho rằng chỉ biết hiện tượng bề ngoài)."
+          ],
+          "note": "Ghi nhớ: Phân biệt Duy vật / Duy tâm dựa vào mặt thứ nhất; phân biệt Khả tri / Bất khả tri dựa vào mặt thứ hai."
+        },
+        {
+          "heading": "2. Phương pháp biện chứng và phương pháp siêu hình",
+          "points": [
+            "Phương pháp siêu hình: Xem xét sự vật, hiện tượng trong trạng thái cô lập, tách rời, đứng im, bất biến; chỉ thấy bộ phận mà không thấy mối liên hệ qua lại, phủ nhận mâu thuẫn nội tại.",
+            "Phương pháp biện chứng: Xem xét sự vật, hiện tượng trong mối liên hệ phổ biến, ràng buộc, tác động qua lại và trong quá trình vận động, biến đổi, phát triển không ngừng thông qua việc giải quyết mâu thuẫn bên trong."
+          ]
+        },
+        {
+          "heading": "3. Nguồn gốc, điều kiện ra đời và sự phát triển của triết học Mác - Lênin",
+          "points": [
+            "Nguồn gốc lý luận trực tiếp: C. Mác và Ph. Ăngghen đã cải tạo có phê phán phép biện chứng duy tâm của G.W.F. Hêghen (kế thừa hạt nhân hợp lý) và chủ nghĩa duy vật nhân bản siêu hình của L. Phơbách trong triết học cổ điển Đức.",
+            "Tiền đề khoa học tự nhiên (nửa đầu thế kỷ XIX): Ba phát minh vĩ đại gồm Định luật bảo toàn và chuyển hóa năng lượng, Học thuyết tế bào, và Học thuyết tiến hóa của Đácuyn đã chứng minh tính thống nhất vật chất và sự phát triển biện chứng của tự nhiên.",
+            "Tác phẩm đánh dấu bước ngoặt hoàn chỉnh: Tuyên ngôn của Đảng Cộng sản (2/1848) trình bày tập trung cả ba bộ phận cấu thành chủ nghĩa Mác (Triết học, Kinh tế chính trị học, Chủ nghĩa xã hội khoa học).",
+            "Giai đoạn V.I. Lênin: Cuối thế kỷ XIX - đầu thế kỷ XX, V.I. Lênin bảo vệ và phát triển toàn diện chủ nghĩa Mác trước cuộc khủng hoảng vật lý học, nổi bật là định nghĩa kinh điển về vật chất trong tác phẩm Chủ nghĩa duy vật và chủ nghĩa kinh nghiệm phê phán."
+          ],
+          "note": "Luận điểm nổi tiếng của C. Mác trong Luận cương về Phơbách: \"Các nhà triết học đã chỉ giải thích thế giới bằng nhiều cách khác nhau, song vấn đề là cải tạo thế giới\" — nhấn mạnh tính thống nhất giữa lý luận khoa học và thực tiễn cách mạng."
+        }
+      ],
+      "referenceFiles": []
+    },
+    {
+      "chapterNumber": 2,
+      "topic": "Chương 2: Chủ nghĩa duy vật biện chứng",
+      "title": "Chương 2: Chủ nghĩa duy vật biện chứng",
+      "summary": "Hệ thống hóa phạm trù vật chất, vận động, bản chất ý thức, mối quan hệ biện chứng vật chất - ý thức, hai nguyên lý, ba quy luật cơ bản, các cặp phạm trù và con đường biện chứng của nhận thức.",
+      "curated": true,
+      "keyPoints": [
+        "Thuộc tính phổ biến nhất của vật chất theo Lênin là thực tại khách quan, tồn tại độc lập với ý thức và cảm giác.",
+        "Vận động là phương thức tồn tại của vật chất; đứng im chỉ là tương đối, tạm thời.",
+        "Ý thức là hình ảnh chủ quan của thế giới khách quan, mang tính năng động, sáng tạo; từ đó rút ra nguyên tắc tôn trọng khách quan kết hợp phát huy năng động chủ quan.",
+        "Ba quy luật cơ bản: Lượng - Chất (cách thức), Mâu thuẫn (nguồn gốc, động lực - hạt nhân phép biện chứng), Phủ định của phủ định (khuynh hướng đường xoáy ốc)."
+      ],
+      "sections": [
+        {
+          "heading": "1. Vật chất, vận động và ý thức",
+          "points": [
+            "Định nghĩa vật chất của V.I. Lênin: \"Vật chất là một phạm trù triết học dùng để chỉ thực tại khách quan được đem lại cho con người trong cảm giác, được cảm giác của chúng ta chép lại, chụp lại, phản ánh, và tồn tại không lệ thuộc vào cảm giác\". Thuộc tính cơ bản nhất để phân biệt vật chất với ý thức là tính thực tại khách quan.",
+            "Phương thức tồn tại của vật chất: Theo Ph. Ăngghen, vận động là phương thức tồn tại cố hữu của vật chất (bao gồm mọi sự thay đổi trong vũ trụ). Không có vật chất không vận động; đứng im chỉ là tương đối, tạm thời trong một quan hệ xác định.",
+            "Nguồn gốc và bản chất của ý thức: Ý thức có nguồn gốc tự nhiên (bộ óc người và thế giới khách quan) và nguồn gốc xã hội (lao động và ngôn ngữ). Bản chất của ý thức là hình ảnh chủ quan của thế giới khách quan, là sự phản ánh tích cực, năng động, sáng tạo (không phải sao chép thụ động).",
+            "Ý nghĩa phương pháp luận từ quan hệ vật chất - ý thức: Vật chất quyết định ý thức nhưng ý thức có tính độc lập tương đối và tác động trở lại vật chất; do đó phải tôn trọng tính khách quan kết hợp phát huy tính năng động chủ quan."
+          ]
+        },
+        {
+          "heading": "2. Hai nguyên lý và ba quy luật cơ bản của phép biện chứng duy vật",
+          "points": [
+            "Hai nguyên lý cơ bản: Nguyên lý về mối liên hệ phổ biến (cơ sở của quan điểm toàn diện, lịch sử - cụ thể) và Nguyên lý về sự phát triển (cơ sở của quan điểm phát triển).",
+            "Quy luật chuyển hóa từ những sự thay đổi về lượng dẫn đến thay đổi về chất và ngược lại (Quy luật Lượng - Chất): Chỉ ra CÁCH THỨC chung nhất của mọi sự vận động và phát triển.",
+            "Quy luật thống nhất và đấu tranh của các mặt đối lập (Quy luật Mâu thuẫn): Được V.I. Lênin gọi là \"hạt nhân của phép biện chứng\", chỉ ra NGUỒN GỐC và ĐỘNG LỰC bên trong của sự tự vận động, phát triển.",
+            "Quy luật phủ định của phủ định: Chỉ ra KHUYNH HƯỚNG phát triển theo hình tượng \"đường xoáy ốc\" đi lên (phủ định biện chứng mang tính khách quan và kế thừa, dường như lặp lại cái ban đầu nhưng ở trình độ cao hơn)."
+          ],
+          "note": "Mẹo nhớ nhanh 3 quy luật: Lượng - Chất = Cách thức; Mâu thuẫn = Nguồn gốc/Động lực (Hạt nhân); Phủ định của phủ định = Khuynh hướng (Đường xoáy ốc)."
+        },
+        {
+          "heading": "3. Cặp phạm trù và Lý luận nhận thức duy vật biện chứng",
+          "points": [
+            "Bản chất và hiện tượng: Bản chất là tổng hợp những mặt, mối liên hệ tất nhiên, tương đối ổn định bên trong quy định sự vận động của sự vật; hiện tượng là sự biểu hiện ra bên ngoài của bản chất.",
+            "Con đường biện chứng của sự nhận thức chân lý (V.I. Lênin): Đi từ trực quan sinh động (nhận thức cảm tính) đến tư duy trừu tượng (nhận thức lý tính), và từ tư duy trừu tượng đến thực tiễn. Thực tiễn là cơ sở, động lực, mục đích của nhận thức và là tiêu chuẩn duy nhất để kiểm tra chân lý."
+          ]
+        }
+      ],
+      "referenceFiles": []
+    },
+    {
+      "chapterNumber": 3,
+      "topic": "Chương 3: Chủ nghĩa duy vật lịch sử",
+      "title": "Chương 3: Chủ nghĩa duy vật lịch sử",
+      "summary": "Tìm hiểu vai trò nền tảng của sản xuất vật chất, quy luật quan hệ sản xuất phù hợp với lực lượng sản xuất, cơ sở hạ tầng - kiến trúc thượng tầng, hình thái kinh tế - xã hội, giai cấp - nhà nước, tồn tại xã hội - ý thức xã hội và bản chất con người.",
+      "curated": true,
+      "keyPoints": [
+        "Sản xuất vật chất là nền tảng quyết định sự tồn tại và phát triển của xã hội loài người.",
+        "Trong lực lượng sản xuất, người lao động giữ vai trò quyết định hàng đầu; quy luật cơ bản nhất của lịch sử là QHSX phù hợp với trình độ phát triển của LLSX.",
+        "Cơ sở hạ tầng là toàn bộ các quan hệ sản xuất hợp thành cơ cấu kinh tế xã hội (không phải đường sá, cầu cống).",
+        "Bản chất con người trong tính hiện thực là tổng hòa những quan hệ xã hội; quần chúng nhân dân là lực lượng quyết định sáng tạo lịch sử."
+      ],
+      "sections": [
+        {
+          "heading": "1. Sản xuất vật chất và các quy luật kinh tế - xã hội cơ bản",
+          "points": [
+            "Sản xuất vật chất: Là hoạt động nền tảng quyết định sự tồn tại và phát triển của xã hội loài người.",
+            "Lực lượng sản xuất (LLSX): Gồm người lao động và tư liệu sản xuất (công cụ lao động, phương tiện, đối tượng lao động). Trong đó, người lao động với tri thức, kinh nghiệm, kỹ năng giữ vai trò quyết định hàng đầu; công cụ lao động là yếu tố động nhất, cách mạng nhất.",
+            "Quy luật cơ bản nhất của lịch sử: Quy luật quan hệ sản xuất (QHSX) phù hợp với trình độ phát triển của lực lượng sản xuất. LLSX quyết định QHSX; khi QHSX lỗi thời sẽ kìm hãm LLSX và tất yếu bị thay thế.",
+            "Cơ sở hạ tầng và Kiến trúc thượng tầng: Cơ sở hạ tầng là toàn bộ những quan hệ sản xuất của một xã hội hợp thành cơ cấu kinh tế (gồm QHSX thống trị, tàn dư, mầm mống). Kiến trúc thượng tầng là toàn bộ quan điểm tư tưởng (chính trị, pháp quyền, đạo đức...) và các thiết chế tương ứng (nhà nước, đảng phái, tòa án...)."
+          ],
+          "note": "Lưu ý dễ nhầm: \"Cơ sở hạ tầng\" trong triết học Mác - Lênin chỉ cơ cấu các quan hệ sản xuất của xã hội, KHÔNG phải kết cấu hạ tầng kỹ thuật (đường sá, cầu cống, điện nước)."
+        },
+        {
+          "heading": "2. Hình thái kinh tế - xã hội, Giai cấp và Nhà nước",
+          "points": [
+            "Quá trình lịch sử - tự nhiên: Sự phát triển và thay thế nhau của các hình thái kinh tế - xã hội diễn ra thông qua hoạt động con người nhưng tuân theo các quy luật khách quan.",
+            "Nguồn gốc giai cấp và đấu tranh giai cấp: Nguyên nhân sâu xa là sự phát triển của lực lượng sản xuất tạo ra sản phẩm dư thừa tương đối và dẫn tới sự ra đời của chế độ tư hữu về tư liệu sản xuất.",
+            "Nguồn gốc Nhà nước: Nhà nước chỉ ra đời khi xã hội xuất hiện chế độ tư hữu và những mâu thuẫn giai cấp không thể điều hòa được, đóng vai trò công cụ bảo vệ lợi ích của giai cấp thống trị về kinh tế."
+          ]
+        },
+        {
+          "heading": "3. Ý thức xã hội, Con người và Quần chúng nhân dân",
+          "points": [
+            "Tồn tại xã hội và Ý thức xã hội: Tồn tại xã hội quyết định nội dung, sự biến đổi của ý thức xã hội; tuy nhiên ý thức xã hội có tính độc lập tương đối (thường lạc hậu hơn, có thể vượt trước, có tính kế thừa) và tác động mạnh mẽ trở lại tồn tại xã hội.",
+            "Bản chất con người: C. Mác khẳng định con người là thực thể sinh học - xã hội; trong tính hiện thực của nó, \"bản chất con người là tổng hòa những quan hệ xã hội\".",
+            "Vai trò sáng tạo lịch sử: Quần chúng nhân dân là lực lượng giữ vai trò quyết định nhất trong sáng tạo lịch sử (sản xuất vật chất, sáng tạo tinh thần và động lực cách mạng); vĩ nhân, lãnh tụ chỉ phát huy được vai trò khi gắn bó với phong trào của quần chúng."
+          ]
+        }
+      ],
+      "referenceFiles": []
+    }
+  ],
   "questions": [
     {
       "id": "MLN111-001",
