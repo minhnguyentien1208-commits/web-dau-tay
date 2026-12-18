@@ -1,0 +1,389 @@
+(function (root) {
+  'use strict';
+
+  var THEME_KEY = 'quiz_app_theme';
+  var SUBJECT_KEY_PREFIX = 'quiz_app_subject_';
+  var MAX_HISTORY_ENTRIES = 50;
+  var VALID_OPTION_KEYS = ['A', 'B', 'C', 'D'];
+
+  var memoryFallback = new Map();
+
+  function getLocalStorage() {
+    try {
+      if (typeof root !== 'undefined' && root.localStorage) {
+        return root.localStorage;
+      }
+      if (typeof localStorage !== 'undefined') {
+        return localStorage;
+      }
+    } catch (err) {
+      return null;
+    }
+    return null;
+  }
+
+  function safeGetRaw(key) {
+    if (memoryFallback.has(key)) {
+      return memoryFallback.get(key);
+    }
+    var ls = getLocalStorage();
+    if (!ls) {
+      return null;
+    }
+    try {
+      return ls.getItem(key);
+    } catch (err) {
+      return memoryFallback.has(key) ? memoryFallback.get(key) : null;
+    }
+  }
+
+  function safeSetRaw(key, value) {
+    var stringValue = String(value);
+    var ls = getLocalStorage();
+    if (!ls) {
+      memoryFallback.set(key, stringValue);
+      return;
+    }
+    try {
+      ls.setItem(key, stringValue);
+      memoryFallback.delete(key);
+    } catch (err) {
+      memoryFallback.set(key, stringValue);
+    }
+  }
+
+  function safeRemoveRaw(key) {
+    memoryFallback.delete(key);
+    var ls = getLocalStorage();
+    if (!ls) {
+      return;
+    }
+    try {
+      ls.removeItem(key);
+    } catch (err) {
+      // Ignore storage access errors during removal
+    }
+  }
+
+  function isPlainObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function deduplicateStrings(list) {
+    if (!Array.isArray(list)) {
+      return [];
+    }
+    var seen = new Set();
+    var result = [];
+    for (var i = 0; i < list.length; i += 1) {
+      var item = list[i];
+      if (typeof item === 'string' && item.trim().length > 0 && !seen.has(item)) {
+        seen.add(item);
+        result.push(item);
+      }
+    }
+    return result;
+  }
+
+  function normalizeOptionKey(key) {
+    if (typeof key !== 'string') {
+      return null;
+    }
+    var upper = key.trim().toUpperCase();
+    return VALID_OPTION_KEYS.indexOf(upper) !== -1 ? upper : null;
+  }
+
+  function normalizeSubjectCode(subjectCode) {
+    if (typeof subjectCode !== 'string' || subjectCode.trim().length === 0) {
+      throw new Error('subjectCode phải là chuỗi không rỗng.');
+    }
+    return subjectCode.trim();
+  }
+
+  function getSubjectStorageKey(subjectCode) {
+    return SUBJECT_KEY_PREFIX + normalizeSubjectCode(subjectCode);
+  }
+
+  function createDefaultProgress(subjectCode) {
+    return {
+      subjectCode: normalizeSubjectCode(subjectCode),
+      studiedIds: [],
+      studyAnswers: {},
+      wrongQuestions: [],
+      flaggedQuestions: [],
+      history: [],
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function sanitizeStudyAnswers(rawAnswers) {
+    var clean = {};
+    if (!isPlainObject(rawAnswers)) {
+      return clean;
+    }
+    var keys = Object.keys(rawAnswers);
+    for (var i = 0; i < keys.length; i += 1) {
+      var qId = keys[i];
+      var entry = rawAnswers[qId];
+      if (!qId || !isPlainObject(entry)) {
+        continue;
+      }
+      var selected = normalizeOptionKey(entry.selected);
+      if (!selected) {
+        continue;
+      }
+      clean[qId] = {
+        selected: selected,
+        isCorrect: Boolean(entry.isCorrect),
+        updatedAt: typeof entry.updatedAt === 'string' && entry.updatedAt
+          ? entry.updatedAt
+          : new Date().toISOString()
+      };
+    }
+    return clean;
+  }
+
+  function sanitizeHistoryEntry(entry) {
+    if (!isPlainObject(entry)) {
+      return null;
+    }
+    var totalQuestions = Number(entry.totalQuestions);
+    var correctCount = Number(entry.correctCount);
+    var wrongCount = Number(entry.wrongCount);
+    var unansweredCount = Number(entry.unansweredCount);
+    var score = Number(entry.score);
+    var percentage = Number(entry.percentage);
+    var durationLimitSec = Number(entry.durationLimitSec);
+    var elapsedSec = Number(entry.elapsedSec);
+
+    if (!Number.isFinite(totalQuestions) || totalQuestions < 0) {
+      return null;
+    }
+
+    var topicStats = [];
+    if (Array.isArray(entry.topicStats)) {
+      for (var i = 0; i < entry.topicStats.length; i += 1) {
+        var stat = entry.topicStats[i];
+        if (isPlainObject(stat) && typeof stat.topic === 'string') {
+          topicStats.push({
+            topic: stat.topic,
+            total: Math.max(0, Number(stat.total) || 0),
+            correct: Math.max(0, Number(stat.correct) || 0),
+            wrong: Math.max(0, Number(stat.wrong) || 0),
+            unanswered: Math.max(0, Number(stat.unanswered) || 0),
+            accuracy: Math.max(0, Math.min(100, Math.round(Number(stat.accuracy) || 0)))
+          });
+        }
+      }
+    }
+
+    return {
+      id: typeof entry.id === 'string' && entry.id ? entry.id : 'exam_' + Date.now(),
+      date: typeof entry.date === 'string' && entry.date ? entry.date : new Date().toISOString(),
+      totalQuestions: totalQuestions,
+      correctCount: Number.isFinite(correctCount) ? correctCount : 0,
+      wrongCount: Number.isFinite(wrongCount) ? wrongCount : 0,
+      unansweredCount: Number.isFinite(unansweredCount) ? unansweredCount : 0,
+      score: Number.isFinite(score) ? score : 0,
+      percentage: Number.isFinite(percentage) ? percentage : 0,
+      durationLimitSec: Number.isFinite(durationLimitSec) ? durationLimitSec : 0,
+      elapsedSec: Number.isFinite(elapsedSec) ? elapsedSec : 0,
+      timedOut: Boolean(entry.timedOut),
+      scopeLabel: typeof entry.scopeLabel === 'string' ? entry.scopeLabel.trim() : '',
+      topicStats: topicStats
+    };
+  }
+
+  function sanitizeProgress(raw, subjectCode) {
+    var code = normalizeSubjectCode(subjectCode);
+    if (!isPlainObject(raw)) {
+      return createDefaultProgress(code);
+    }
+
+    var cleanHistory = [];
+    if (Array.isArray(raw.history)) {
+      for (var i = 0; i < raw.history.length && cleanHistory.length < MAX_HISTORY_ENTRIES; i += 1) {
+        var sanitizedEntry = sanitizeHistoryEntry(raw.history[i]);
+        if (sanitizedEntry) {
+          cleanHistory.push(sanitizedEntry);
+        }
+      }
+    }
+
+    return {
+      subjectCode: code,
+      studiedIds: deduplicateStrings(raw.studiedIds),
+      studyAnswers: sanitizeStudyAnswers(raw.studyAnswers),
+      wrongQuestions: deduplicateStrings(raw.wrongQuestions),
+      flaggedQuestions: deduplicateStrings(raw.flaggedQuestions),
+      history: cleanHistory,
+      updatedAt: typeof raw.updatedAt === 'string' && raw.updatedAt
+        ? raw.updatedAt
+        : new Date().toISOString()
+    };
+  }
+
+  function persistProgress(subjectCode, progress) {
+    var key = getSubjectStorageKey(subjectCode);
+    progress.updatedAt = new Date().toISOString();
+    safeSetRaw(key, JSON.stringify(progress));
+    return progress;
+  }
+
+  function getTheme() {
+    var saved = safeGetRaw(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') {
+      return saved;
+    }
+    try {
+      if (
+        typeof root !== 'undefined' &&
+        typeof root.matchMedia === 'function' &&
+        root.matchMedia('(prefers-color-scheme: dark)').matches
+      ) {
+        return 'dark';
+      }
+    } catch (err) {
+      // Ignore matchMedia errors
+    }
+    return 'light';
+  }
+
+  function setTheme(theme) {
+    var normalized = theme === 'dark' ? 'dark' : 'light';
+    safeSetRaw(THEME_KEY, normalized);
+    return normalized;
+  }
+
+  function getSubjectProgress(subjectCode) {
+    var key = getSubjectStorageKey(subjectCode);
+    var rawText = safeGetRaw(key);
+    if (!rawText) {
+      return createDefaultProgress(subjectCode);
+    }
+    try {
+      var parsed = JSON.parse(rawText);
+      return sanitizeProgress(parsed, subjectCode);
+    } catch (err) {
+      return createDefaultProgress(subjectCode);
+    }
+  }
+
+  function saveStudyAnswer(subjectCode, questionId, selectedKey, isCorrect) {
+    var progress = getSubjectProgress(subjectCode);
+    if (typeof questionId !== 'string' || questionId.trim().length === 0) {
+      return progress;
+    }
+    var qId = questionId.trim();
+    var normalizedKey = normalizeOptionKey(selectedKey);
+    if (!normalizedKey) {
+      return progress;
+    }
+    var correct = Boolean(isCorrect);
+
+    if (progress.studiedIds.indexOf(qId) === -1) {
+      progress.studiedIds.push(qId);
+    }
+
+    progress.studyAnswers[qId] = {
+      selected: normalizedKey,
+      isCorrect: correct,
+      updatedAt: new Date().toISOString()
+    };
+
+    if (correct) {
+      progress.wrongQuestions = progress.wrongQuestions.filter(function (id) {
+        return id !== qId;
+      });
+    } else if (progress.wrongQuestions.indexOf(qId) === -1) {
+      progress.wrongQuestions.push(qId);
+    }
+
+    return persistProgress(subjectCode, progress);
+  }
+
+  function toggleFlaggedQuestion(subjectCode, questionId) {
+    var progress = getSubjectProgress(subjectCode);
+    if (typeof questionId !== 'string' || questionId.trim().length === 0) {
+      return { flagged: false, progress: progress };
+    }
+    var qId = questionId.trim();
+    var existingIndex = progress.flaggedQuestions.indexOf(qId);
+    var flagged;
+
+    if (existingIndex !== -1) {
+      progress.flaggedQuestions.splice(existingIndex, 1);
+      flagged = false;
+    } else {
+      progress.flaggedQuestions.push(qId);
+      flagged = true;
+    }
+
+    persistProgress(subjectCode, progress);
+    return {
+      flagged: flagged,
+      progress: progress
+    };
+  }
+
+  function removeWrongQuestion(subjectCode, questionId) {
+    var progress = getSubjectProgress(subjectCode);
+    if (typeof questionId !== 'string' || questionId.trim().length === 0) {
+      return progress;
+    }
+    var qId = questionId.trim();
+    progress.wrongQuestions = progress.wrongQuestions.filter(function (id) {
+      return id !== qId;
+    });
+    return persistProgress(subjectCode, progress);
+  }
+
+  function addExamHistory(subjectCode, historyEntry, wrongQuestionIds) {
+    var progress = getSubjectProgress(subjectCode);
+    var cleanEntry = sanitizeHistoryEntry(historyEntry);
+    if (cleanEntry) {
+      progress.history.unshift(cleanEntry);
+      if (progress.history.length > MAX_HISTORY_ENTRIES) {
+        progress.history = progress.history.slice(0, MAX_HISTORY_ENTRIES);
+      }
+    }
+
+    if (Array.isArray(wrongQuestionIds)) {
+      for (var i = 0; i < wrongQuestionIds.length; i += 1) {
+        var id = wrongQuestionIds[i];
+        if (typeof id === 'string' && id.trim().length > 0) {
+          var trimmedId = id.trim();
+          if (progress.wrongQuestions.indexOf(trimmedId) === -1) {
+            progress.wrongQuestions.push(trimmedId);
+          }
+        }
+      }
+    }
+
+    return persistProgress(subjectCode, progress);
+  }
+
+  function clearSubjectProgress(subjectCode) {
+    var key = getSubjectStorageKey(subjectCode);
+    safeRemoveRaw(key);
+    return createDefaultProgress(subjectCode);
+  }
+
+  var Storage = {
+    getTheme: getTheme,
+    setTheme: setTheme,
+    getSubjectProgress: getSubjectProgress,
+    saveStudyAnswer: saveStudyAnswer,
+    toggleFlaggedQuestion: toggleFlaggedQuestion,
+    removeWrongQuestion: removeWrongQuestion,
+    addExamHistory: addExamHistory,
+    clearSubjectProgress: clearSubjectProgress
+  };
+
+  root.QuizApp = root.QuizApp || {};
+  root.QuizApp.Storage = Storage;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = Storage;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

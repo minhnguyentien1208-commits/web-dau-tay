@@ -1,0 +1,27 @@
+{
+  "subjects": [
+    {
+      "code": "TTHCM",
+      "name": "Tư tưởng Hồ Chí Minh",
+      "description": "Ôn tập kiến thức trọng tâm, tài liệu học và ngân hàng câu hỏi trắc nghiệm theo 6 chương môn Tư tưởng Hồ Chí Minh.",
+      "dataFile": "data/tthcm.json",
+      "questionCount": 878,
+      "chapterCount": 6,
+      "hasStudyMaterials": true
+    },
+    {
+      "code": "MLN111",
+      "name": "Triết học Mác - Lênin",
+      "description": "Hệ thống câu hỏi trắc nghiệm về vấn đề cơ bản của triết học, chủ nghĩa duy vật biện chứng và chủ nghĩa duy vật lịch sử.",
+      "dataFile": "data/triet_hoc.json",
+      "questionCount": 30
+    },
+    {
+      "code": "IT101",
+      "name": "Tin học & Kỹ năng số",
+      "description": "Kiến thức nền tảng về phần cứng, hệ điều hành, mạng máy tính, HTML/CSS/JavaScript cơ bản và biểu thức lập trình.",
+      "dataFile": "data/tin_hoc.json",
+      "questionCount": 25
+    }
+  ]
+}

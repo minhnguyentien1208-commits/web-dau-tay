@@ -1,0 +1,22 @@
+# ==============================================================================
+# TỆP MẪU THÊM / SỬA CÂU HỎI THỦ CÔNG CHO MÔN TƯ TƯỞNG HỒ CHÍ MINH
+# ==============================================================================
+# Hướng dẫn nhanh:
+# - Các dòng bắt đầu bằng "#" là chú thích, hệ thống sẽ tự bỏ qua.
+# - Để thêm câu hỏi mới, hãy bỏ dấu "#" hoặc viết thêm theo mẫu bên dưới rồi chạy
+#   tệp "cap_nhat_bo_de.bat" ở thư mục gốc.
+# - Mỗi câu cần đủ: Câu hỏi, A., B., C., D., và "Đáp án: A/B/C/D".
+# - Có thể thêm "Chương: 1..6" (hoặc tên đầy đủ của chương) và "Giải thích: ...".
+# - Câu hỏi trong tệp này được ưu tiên cao nhất (nếu trùng câu có sẵn, nội dung
+#   trong tệp này sẽ ghi đè bản cũ).
+#
+# VÍ DỤ MẪU (xóa dấu # ở đầu dòng nếu muốn nạp câu ví dụ này):
+# Chương: 1
+# Câu 1. Tư tưởng Hồ Chí Minh lấy hệ tư tưởng nào làm nền tảng lý luận quyết định?
+# A. Chủ nghĩa dân tộc cực đoan
+# B. Chủ nghĩa Mác - Lênin
+# C. Chủ nghĩa thực dụng phương Tây
+# D. Học thuyết Nho giáo phong kiến
+# Đáp án: B
+# Giải thích: Chủ nghĩa Mác - Lênin giữ vai trò thế giới quan và phương pháp luận khoa học của tư tưởng Hồ Chí Minh.
+# ==============================================================================

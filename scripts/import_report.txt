@@ -1,0 +1,34 @@
+Báo cáo cập nhật dữ liệu ôn thi — 2026-12-18 18:14:08
+========================================================================
+=== Môn TTHCM (Tư tưởng Hồ Chí Minh) ===
+Tổng câu hỏi sau gộp & lọc trùng: 878
+Giải thích đáp án: 50 biên soạn sẵn, 828 từ bộ nhớ AI, 0 chưa có giải thích chi tiết
+Chi tiết từng nguồn câu hỏi:
+  - tthcm_seed.json (seed): trích 50, trùng bị lọc 0, bỏ qua do thiếu/mơ hồ 0
+  - 511516365-Ngan-Hang-Cau-Hỏi-Trắc-Nghiệm-Mon-Tthcm-Full.docx (docx): trích 349, trùng bị lọc 3, bỏ qua do thiếu/mơ hồ 0
+  - 511516365-Ngan-Hang-Cau-Hỏi-Trắc-Nghiệm-Mon-Tthcm-Full.pdf (pdf): trích 349, trùng bị lọc 349, bỏ qua do thiếu/mơ hồ 0
+  - cau_hoi_bo_sung.txt (txt): trích 0, trùng bị lọc 0, bỏ qua do thiếu/mơ hồ 0 | Ghi chú: Tệp mẫu trống (chưa thêm câu hỏi).
+  - CDTC_ĐÁP-ÁN-EL-TƯ-TƯỞNG.pdf (pdf): trích 0, trùng bị lọc 0, bỏ qua do thiếu/mơ hồ 0 | Ghi chú: PDF dạng ảnh scan (21 trang, 204 ký tự text) — giữ làm tài liệu tham khảo gốc.
+  - trac-nghiem-tu-tuong-ho-chi-minh-co-dap-an.pdf (pdf): trích 257, trùng bị lọc 7, bỏ qua do thiếu/mơ hồ 5
+  - trcnghimttng-230105152435-1574a4de.pdf (pdf): trích 245, trùng bị lọc 13, bỏ qua do thiếu/mơ hồ 3
+Phân bổ câu hỏi theo chương:
+  - Chương 1: Khái niệm, đối tượng, phương pháp nghiên cứu và ý nghĩa học tập: 162 câu
+  - Chương 2: Cơ sở, quá trình hình thành và phát triển tư tưởng Hồ Chí Minh: 143 câu
+  - Chương 3: Tư tưởng Hồ Chí Minh về độc lập dân tộc và chủ nghĩa xã hội: 185 câu
+  - Chương 4: Tư tưởng Hồ Chí Minh về Đảng Cộng sản Việt Nam và Nhà nước của nhân dân, do nhân dân, vì nhân dân: 174 câu
+  - Chương 5: Tư tưởng Hồ Chí Minh về đại đoàn kết toàn dân tộc và đoàn kết quốc tế: 77 câu
+  - Chương 6: Tư tưởng Hồ Chí Minh về văn hóa, đạo đức, con người: 137 câu
+Tài liệu học đã tích hợp:
+  - Tài liệu học Giáo trình TTHCM.pdf: PDF dạng ảnh scan — đã gắn liên kết tham khảo trực tiếp.
+  - Tài liệu học TTHCM (1).pdf: đã trích xuất tóm tắt cho 1 chương.
+  - Tài liệu học TÓM TẮT TƯ TƯỞNG HCM.pdf: đã trích xuất tóm tắt cho 5 chương.
+  - Slide CHUONG  1- TTHCM.ppt: đã trích xuất 7 mục kiến thức.
+  - Slide CHUONG  2- TTHCM.ppt: đã trích xuất 7 mục kiến thức.
+  - Slide CHUONG  3- TTHCM.ppt: đã trích xuất 7 mục kiến thức.
+  - Slide CHUONG  4 - TTHCM.ppt: đã trích xuất 7 mục kiến thức.
+  - Slide CHUONG  5- TTHCM.ppt: đã trích xuất 7 mục kiến thức.
+  - Slide CHUONG  6- TTHCM.ppt: đã trích xuất 7 mục kiến thức.
+
+[MLN111] Môn tĩnh: 30 câu hỏi (giữ nguyên).
+
+[IT101] Môn tĩnh: 25 câu hỏi (giữ nguyên).

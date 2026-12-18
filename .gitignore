@@ -1,0 +1,18 @@
+# Bảo vệ khóa API AI (không bao giờ đẩy lên GitHub công khai)
+.env
+.env.local
+.env.*.local
+
+# Python cache & môi trường ảo
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Tệp tạm hệ điều hành & Microsoft Office
+Thumbs.db
+.DS_Store
+desktop.ini
+~$*
+*.tmp
